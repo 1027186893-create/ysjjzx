@@ -1343,13 +1343,9 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         requireValue(!db.lessons.some(l => active(l) && overlaps(span, l) &&
           (both.includes(l.teacherId) || l.students.some(id => both.includes(id)))), '这个时间你或对方已经有课了');
         requireValue(!(student.busy || []).some(b => overlaps(span, b)), '学生把这段时间标成了有其他安排');
-        const openSlot = db.slots.find(s => s.teacherId === teacherUser.id && !s.closed && !s.taken && overlaps(span, s));
-        requireValue(!openSlot || (start === openSlot.start && duration === openSlot.duration),
-          '老师这段是可约时间：点课表上的「可约」直接排进去，或者先把这个可约时间关掉');
-        if (openSlot) openSlot.taken = true;
         const price = Math.max(0, Number(isTeacher ? (p.price ?? me.price) : teacherUser.price) || 0);
         return create('lessons', {
-          teacherId: teacherUser.id, students: [student.id], slotId: openSlot ? openSlot.id : null, start, duration,
+          teacherId: teacherUser.id, students: [student.id], slotId: null, start, duration,
           mode: p.mode === '线下' ? '线下' : '线上', kind: 'regular', topic: required(p.topic, 80, '课程主题'),
           note: clean(p.note, 600), amount: Math.round(price * duration / 6), status: 'confirmed', createdBy: me.id
         });
@@ -1859,10 +1855,8 @@ function renderTimetable() {
   const start = weekStartOf(extra.weekOffset || 0);
   const end = start + 7 * 86400000;
   const lessons = currentLessons().filter(l => TutorRules.active(l) && l.start >= start && l.start < end);
-  const slots = teacher
-    ? DB.slots.filter(s => s.teacherId === me.id && s.start >= start && s.start < end && !s.closed)
-    : DB.slots.filter(s => !s.closed && !s.taken && s.start >= start && s.start < end &&
-        matchedTeachers().some(t => t.id === s.teacherId));
+  /* 课表上只画两类东西：课、自己的其他安排。不再往时间轴上画「可约」块。 */
+  const slots = [];
   const busy = (me.busy || []).filter(b => b.start >= start && b.start < end);
 
   /* 时间轴：08:00–22:00，每半小时一条线，课程按真实分钟定位 */
@@ -1880,7 +1874,7 @@ function renderTimetable() {
       button('下一周 ›', 'week', 'data-id="1"') +
       (extra.weekOffset ? button('回到本周', 'week', 'data-id="0"') : '') + '</div><div class="tt-tools">' +
       dialogButton('＋ 添加课程', 'lesson-add', null, true) +
-      (teacher ? dialogButton('添加可约时间', 'slot', null) : dialogButton('标记其他安排', 'busy-add', null)) +
+      dialogButton('标记其他安排', 'busy-add', null) +
       '</div></div>';
 
   const head = '<div class="tt-headrow"><div></div><div class="tt-days">' +
@@ -1913,7 +1907,7 @@ function renderTimetable() {
     const items = own.map(l => {
       const who = teacher ? l.students.map(id => userById(id).name).join('、') : userById(l.teacherId).name;
       const inner = fit(l.start, l.duration)
-        ? '<b>' + timeRange(l.start, l.duration) + ' ' + esc(who) + '</b>'
+        ? '<b>' + hm(l.start) + ' ' + esc(who) + '</b>'
         : '<b>' + esc(l.topic) + '</b><span>' + timeRange(l.start, l.duration) + ' · ' + esc(who) + '</span>';
       return block('tt-lesson', topOf(l.start), l.start, l.duration, inner, 'lesson-view', l.id);
     }).join('') +
@@ -1926,7 +1920,7 @@ function renderTimetable() {
       }).join('') +
       cell(busy).map(b => {
         const inner = fit(b.start, b.duration)
-          ? '<b>有其他安排 ' + timeRange(b.start, b.duration) + '</b>'
+          ? '<b>有其他安排 ' + hm(b.start) + '</b>'
           : '<b>有其他安排</b><span>' + timeRange(b.start, b.duration) + '</span>';
         return block('tt-busy', topOf(b.start), b.start, b.duration, inner, 'busy-view', b.id);
       }).join('');
@@ -1935,7 +1929,7 @@ function renderTimetable() {
       const mins = FROM * 60 + k * 30;
       const t0 = dayStart + mins * 60000;
       const taken = things.some(x => x.start < t0 + 1800000 && t0 < x.start + x.duration * 60000);
-      const canAdd = t0 > now() && !taken;
+      const canAdd = !taken;
       return canAdd ? '<button class="tt-hit" style="top:' + (k * HOUR / 2) + 'px;height:' + (HOUR / 2) + 'px" data-tutor="dialog" data-kind="cell-lesson" data-id="' + i + ':' + mins + '" aria-label="' + (WEEKDAYS[i]) + ' ' + pad2(Math.floor(mins / 60)) + ':' + pad2(mins % 60) + ' 加一节课">＋</button>' : '';
     }).join('');
 
@@ -2382,29 +2376,20 @@ function featureDialog(kind, rawId) {
         '<p class="res-meta">' + esc(people) + ' · ' + (courseNames[lesson.status] || '') +
           (lesson.amount ? ' · ' + lesson.amount + ' 代币' : '') + '</p>' +
         (lesson.note ? '<p class="res-text">' + esc(lesson.note) + '</p>' : '') +
-        '<div class="modal-foot"><button type="button" class="btn btn-primary" data-tutor="jump" data-id="' + lesson.id + '">打开课程详情</button>' +
+        '<div class="modal-foot">' +
         '<button type="button" class="btn" data-close>关闭</button>' +
         '<button type="button" class="btn" data-tutor="run" data-action="lesson-remove" data-id="' + lesson.id + '">删除这节课</button></div>';
     }
-    case 'slot-book': {
-      const s = DB.slots.find(x => x.id === Number(rawId));
-      if (!s) return noChoices('这个时间已经不能约了。');
-      const d = new Date(s.start);
-      const e = new Date(s.start + s.duration * 60000);
-      return lessonAddDialog({
-        date: d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()),
-        startTime: pad2(d.getHours()) + ':' + pad2(d.getMinutes()),
-        endTime: pad2(e.getHours()) + ':' + pad2(e.getMinutes()),
-        teacherId: s.teacherId
-      });
-    }
+    case 'slot-book': return noChoices('这个时间已经不能约了。');
     case 'lesson-add': return lessonAddDialog();
     case 'busy-add': return busyDialog();
     case 'cell-lesson': {
       const [di, mins] = String(rawId).split(':').map(Number);
       const base = weekStartOf(extra.weekOffset || 0) + di * 86400000 + mins * 60000;
-      const d = new Date(base);
-      const e = new Date(base + 3600000);
+      /* 点已经过去的格子：直接按「下周同一天同一时间」开表单，不用先切周 */
+      const fixed = base < now() ? base + 7 * 86400000 : base;
+      const d = new Date(fixed);
+      const e = new Date(fixed + 3600000);
       const date = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
       return lessonAddDialog({
         date,
