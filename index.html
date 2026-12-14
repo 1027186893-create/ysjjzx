@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>元生家教中心 · Web 版</title>
+<style>
+/* ==========================================================================
+   元生家教中心 Web 版  —  苹果玻璃（Glassmorphism）设计系统
+   ========================================================================== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  /* 默认主题：元生暖阳 */
+  --c1:#C8892B; --c2:#FFD88A; --c3:#FFF6D8;
+  --ink:#2C2419; --ink2:#6B5F4D; --ink3:#9A8E7C;
+  --glass:rgba(255,255,255,.58);
+  --glass2:rgba(255,255,255,.38);
+  --line:rgba(255,255,255,.65);
+  --shadow:0 20px 60px rgba(60,40,10,.13), 0 2px 8px rgba(60,40,10,.06);
+  --shadow-sm:0 8px 24px rgba(60,40,10,.09);
+  --radius:24px;
+  --bg1:#FFF6D8; --bg2:#FFE9B8; --bg3:#FFD9E6; --bg4:#D9E9FF;
+}
+[data-theme="green"]{
+  --c1:#5E8442; --c2:#A8C66C; --c3:#EAF0D6;
+  --ink:#1E2A14; --ink2:#4F5F3C; --ink3:#8A977A;
+  --bg1:#EAF0D6; --bg2:#D6E8B8; --bg3:#FFEFD6; --bg4:#CDE7E0;
+}
+[data-theme="blue"]{
+  --c1:#3D5C7D; --c2:#7F9AB6; --c3:#DCE8F5;
+  --ink:#16222E; --ink2:#4A5F73; --ink3:#8A9BAC;
+  --bg1:#DCE8F5; --bg2:#C3D9EE; --bg3:#E4DCF5; --bg4:#D6F0F0;
+}
+[data-theme="sakura"]{
+  --c1:#C24A69; --c2:#FFB7C9; --c3:#FFE8EF;
+  --ink:#3A1720; --ink2:#7A4A57; --ink3:#B08A94;
+  --bg1:#FFE8EF; --bg2:#FFD3E1; --bg3:#FFEFD9; --bg4:#E3E7FF;
+}
+[data-theme="dark"]{
+  --c1:#7CBF9E; --c2:#4A7D67; --c3:#1F232D;
+  --ink:#EDF2F0; --ink2:#A8B5B1; --ink3:#6E7B77;
+  --glass:rgba(40,46,56,.62); --glass2:rgba(40,46,56,.42);
+  --line:rgba(255,255,255,.10);
+  --shadow:0 24px 70px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.3);
+  --shadow-sm:0 8px 24px rgba(0,0,0,.28);
+  --bg1:#16161E; --bg2:#1B2430; --bg3:#20202C; --bg4:#12211D;
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","SF Pro Text","PingFang SC",
+              "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+  color:var(--ink); background:var(--bg1); overflow:hidden;
+  font-size:14px; line-height:1.6; letter-spacing:.01em;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+
+/* ---------- 动态光斑背景 ---------- */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--bg1);transition:background .6s}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.75;transition:background .6s,opacity .6s}
+.b1{width:620px;height:620px;background:var(--bg2);top:-160px;left:-140px;animation:float1 22s ease-in-out infinite}
+.b2{width:560px;height:560px;background:var(--bg3);bottom:-200px;right:-120px;animation:float2 26s ease-in-out infinite}
+.b3{width:480px;height:480px;background:var(--bg4);top:38%;left:44%;animation:float3 30s ease-in-out infinite}
+.b4{width:380px;height:380px;background:var(--c2);top:-120px;right:16%;opacity:.30;animation:float2 20s ease-in-out infinite reverse}
+@keyframes float1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(80px,60px) scale(1.14)}}
+@keyframes float2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-70px,-50px) scale(1.1)}}
+@keyframes float3{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-90px,70px) scale(1.16)}66%{transform:translate(60px,-80px) scale(.92)}}
+
+/* ---------- 通用玻璃 ---------- */
+.glass{
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);
+  backdrop-filter:blur(28px) saturate(190%);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow);
+  border-radius:var(--radius);
+  position:relative;
+}
+.glass::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.55),rgba(255,255,255,0) 46%);
+  opacity:.7;
+}
+[data-theme="dark"] .glass::after{background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,0) 46%)}
+
+/* ---------- 滚动条 ---------- */
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(140,140,150,.32);border-radius:9px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(140,140,150,.55);background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 应用外壳 ---------- */
+#app{position:relative;z-index:1;height:100%}
+.shell{display:flex;height:100%;padding:16px;gap:16px}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar{
+  width:236px;flex:0 0 236px;display:flex;flex-direction:column;
+  padding:20px 14px;transition:width .3s ease,flex-basis .3s ease;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 20px}
+.brand-mark{
+  width:40px;height:40px;border-radius:13px;flex:0 0 40px;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--c2),var(--c1));
+  box-shadow:0 6px 18px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.55);
+  font-size:20px;color:#fff;
+}
+.brand-text{display:flex;flex-direction:column;gap:1px;overflow:hidden}
+.brand-name{font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.brand-sub{font-size:10.5px;color:var(--ink3);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+
+.nav{display:flex;flex-direction:column;gap:3px;flex:1}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:14px;
+  cursor:pointer;color:var(--ink2);font-size:13.5px;font-weight:500;
+  transition:background .2s,color .2s,transform .12s;position:relative;border:none;background:none;
+  font-family:inherit;text-align:left;width:100%;
+}
+.nav-item:hover{background:var(--glass2);color:var(--ink)}
+.nav-item:active{transform:scale(.985)}
+.nav-item.active{background:var(--glass);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
+.nav-item.active::before{
+  content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:18px;border-radius:3px;background:var(--c1);
+}
+.nav-item .badge{
+  margin-left:auto;font-size:10px;font-weight:700;min-width:18px;height:18px;
+  border-radius:9px;display:grid;place-items:center;padding:0 5px;color:#fff;
+  background:linear-gradient(140deg,var(--c2),var(--c1));
+}
+.ic{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.9;
+    stroke-linecap:round;stroke-linejoin:round}
+
+/* 侧边栏底部用户卡 */
+.side-user{
+  display:flex;align-items:center;gap:10px;padding:9px;border-radius:16px;
+  cursor:pointer;transition:background .2s;margin-top:8px;
+}
+.side-user:hover{background:var(--glass2)}
+.side-user-info{overflow:hidden;flex:1}
+.side-user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-user-role{font-size:11px;color:var(--ink3)}
+
+/* ---------- 主区 ---------- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:0 4px 14px;flex:0 0 auto;
+}
+.topbar h1{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.topbar .sub{font-size:12px;color:var(--ink3);margin-top:-2px}
+.topbar-spacer{flex:1}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:2px 4px 24px;scroll-behavior:smooth}
+
+/* ---------- 按钮 ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 16px;border-radius:13px;border:1px solid var(--line);
+  background:var(--glass2);color:var(--ink);font-size:13px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .18s;white-space:nowrap;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.btn:hover{background:var(--glass);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn-primary{
+  background:linear-gradient(145deg,var(--c2),var(--c1));color:#fff;
+  border-color:transparent;box-shadow:0 8px 22px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.btn-primary:hover{filter:brightness(1.06);box-shadow:0 12px 28px rgba(0,0,0,.2)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--ink2)}
+.btn-ghost:hover{background:var(--glass2);color:var(--ink)}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:10px}
+.btn-block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;filter:grayscale(.4)}
+
+/* ---------- 输入 ---------- */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+.field label{font-size:12px;font-weight:600;color:var(--ink2);padding-left:2px}
+.input,select.input,textarea.input{
+  width:100%;padding:11px 14px;border-radius:13px;font-size:13.5px;font-family:inherit;
+  background:var(--glass2);border:1px solid var(--line);color:var(--ink);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transition:border-color .2s,background .2s,box-shadow .2s;outline:none;
+}
+.input::placeholder{color:var(--ink3)}
+.input:focus{border-color:var(--c1);background:var(--glass);box-shadow:0 0 0 3px rgba(200,137,43,.14)}
+select.input{appearance:none;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:36px}
+textarea.input{resize:vertical;min-height:74px;line-height:1.65}
+
+/* ---------- 卡片 ---------- */
+.card{padding:18px;border-radius:var(--radius);background:var(--glass);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid var(--line);box-shadow:var(--shadow-sm);position:relative}
+.card-hd{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+.card-hd h3{font-size:14px;font-weight:700;letter-spacing:.01em}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1180px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- 头像 ---------- */
+.avatar{
+  width:42px;height:42px;border-radius:14px;flex:0 0 42px;display:grid;place-items:center;
+  font-weight:700;font-size:15px;color:#fff;letter-spacing:0;
+  box-shadow:0 5px 15px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.4);
+  position:relative;overflow:hidden;
+}
+.avatar.lg{width:58px;height:58px;border-radius:19px;font-size:20px;flex-basis:58px}
+.avatar.sm{width:32px;height:32px;border-radius:11px;font-size:12px;flex-basis:32px}
+
+/* ---------- 标签 ---------- */
+.tag{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:8px;
+  font-size:11px;font-weight:600;letter-spacing:.01em;white-space:nowrap;
+  background:var(--glass2);color:var(--ink2);border:1px solid var(--line);
+}
+.tag-accent{background:linear-gradient(140deg,var(--c2),var(--c1));color:#fff;border-color:transparent}
+.tag-soft{background:rgba(200,137,43,.12);color:var(--c1);border-color:transparent}
+.role-badge{padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.03em}
+.role-teacher{background:rgba(61,92,125,.16);color:#3D5C7D}
+.role-student{background:rgba(94,132,66,.16);color:#5E8442}
+[data-theme="dark"] .role-teacher{background:rgba(127,154,182,.2);color:#9DBBD8}
+[data-theme="dark"] .role-student{background:rgba(124,191,158,.18);color:#7CBF9E}
+
+/* ---------- 空状态 ---------- */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:56px 20px;color:var(--ink3);gap:12px;text-align:center}
+.empty .ic{width:44px;height:44px;stroke-width:1.3;opacity:.5}
+.empty p{font-size:13px}
+
+/* ---------- 统计块 ---------- */
+.stat{padding:16px 18px;border-radius:20px;background:var(--glass);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  border:1px solid var(--line);box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.stat-label{font-size:11.5px;color:var(--ink3);font-weight:600;letter-spacing:.04em;display:block;margin-bottom:6px}
+.stat-value{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.1;display:block}
+.stat-unit{font-size:12px;font-weight:600;color:var(--ink3);margin-left:3px}
+.stat::before{content:"";position:absolute;right:-28px;top:-28px;width:92px;height:92px;
+  border-radius:50%;background:linear-gradient(140deg,var(--c2),var(--c1));opacity:.13}
+
+/* ==========================================================================
+   登录 / 注册
+   ========================================================================== */
+.auth-wrap{height:100%;display:grid;place-items:center;padding:24px}
+.auth-card{width:400px;max-width:100%;padding:34px 32px 30px}
+.auth-logo{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;font-size:29px;
+  background:linear-gradient(145deg,var(--c2),var(--c1));color:#fff;margin-bottom:18px;
+  box-shadow:0 12px 30px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.5)}
+.auth-title{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-bottom:5px}
+.auth-sub{font-size:12.5px;color:var(--ink3);margin-bottom:24px}
+.auth-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--glass2);
+  border:1px solid var(--line);margin-bottom:20px}
+.auth-tab{flex:1;padding:8px;border-radius:10px;border:none;background:transparent;cursor:pointer;
+  font-size:13px;font-weight:600;color:var(--ink2);font-family:inherit;transition:all .2s}
+.auth-tab.active{background:var(--glass);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.auth-foot{text-align:center;font-size:12px;color:var(--ink3);margin-top:16px}
+.link{color:var(--c1);cursor:pointer;font-weight:600;text-decoration:none}
+.link:hover{text-decoration:underline}
+.demo-hint{margin-top:18px;padding:11px 14px;border-radius:12px;background:rgba(200,137,43,.09);
+  font-size:11.5px;color:var(--ink2);line-height:1.75;border:1px dashed rgba(200,137,43,.3)}
+.demo-hint b{color:var(--c1)}
+
+/* ---------- 身份选择 ---------- */
+.role-pick{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:16px}
+.role-opt{padding:16px 12px;border-radius:16px;border:1.5px solid var(--line);background:var(--glass2);
+  cursor:pointer;text-align:center;transition:all .2s}
+.role-opt:hover{border-color:var(--c1);transform:translateY(-2px)}
+.role-opt.on{border-color:var(--c1);background:rgba(200,137,43,.1);box-shadow:0 0 0 3px rgba(200,137,43,.1)}
+.role-opt .ic{width:24px;height:24px;margin-bottom:7px;stroke-width:1.7}
+.role-opt-name{font-size:13px;font-weight:700;display:block}
+.role-opt-desc{font-size:10.5px;color:var(--ink3);display:block;margin-top:2px}
+
+/* ==========================================================================
+   首页
+   ========================================================================== */
+.hero{padding:26px 28px;border-radius:26px;position:relative;overflow:hidden;margin-bottom:16px;
+  background:linear-gradient(130deg,var(--c2),var(--c1));color:#fff;
+  box-shadow:0 20px 50px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.35)}
+.hero::after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;
+  border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
+.hero::before{content:"";position:absolute;right:60px;bottom:-120px;width:200px;height:200px;
+  border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
+.hero-greet{font-size:12.5px;opacity:.88;font-weight:600;letter-spacing:.05em;margin-bottom:6px}
+.hero-title{font-size:27px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px;line-height:1.25}
+.hero-desc{font-size:13px;opacity:.9;max-width:460px;line-height:1.65}
+.hero-actions{display:flex;gap:10px;margin-top:20px;position:relative;z-index:1}
+.hero .btn{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.32);color:#fff;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.hero .btn:hover{background:rgba(255,255,255,.32)}
+.hero .btn-solid{background:#fff;color:var(--c1);border-color:transparent;font-weight:700}
+.hero .btn-solid:hover{background:#fff;filter:brightness(.97)}
+
+/* ---------- 老师卡 ---------- */
+.tcard{padding:17px;border-radius:20px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  box-shadow:var(--shadow-sm);transition:transform .22s,box-shadow .22s;display:flex;flex-direction:column;gap:12px;
+  min-height:268px}
+.tcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.tcard-top{display:flex;gap:11px;align-items:flex-start}
+.tcard-name{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tcard-meta{font-size:11.5px;color:var(--ink3);margin-top:2px}
+.tcard-tags{display:flex;gap:5px;flex-wrap:wrap}
+.tcard-price{display:flex;align-items:baseline;gap:3px;margin-top:auto;padding-top:4px}
+.tcard-price b{font-size:21px;font-weight:800;color:var(--c1);letter-spacing:-.02em}
+.tcard-price span{font-size:11px;color:var(--ink3)}
+.tcard-actions{display:flex;gap:7px}
+.tcard-actions .btn{flex:1}
+
+/* ---------- 筛选栏 ---------- */
+.filter-bar{padding:14px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:var(--shadow-sm);
+  display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.filter-bar .field{margin-bottom:0;flex:1;min-width:118px}
+.filter-bar .field label{font-size:11px}
+
+/* ---------- 分段切换（找对家 / 找伙伴） ---------- */
+.seg-wrap{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.seg{padding:5px;border-radius:15px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:var(--shadow-sm);
+  display:inline-flex;gap:4px}
+.seg button{border:0;background:transparent;cursor:pointer;font-family:inherit;
+  padding:8px 17px;border-radius:11px;font-size:13px;font-weight:600;color:var(--ink2);
+  display:flex;align-items:center;gap:6px;transition:all .22s cubic-bezier(.4,0,.2,1)}
+.seg button:hover{color:var(--ink);background:var(--glass2)}
+.seg button.on{background:linear-gradient(145deg,var(--c1),var(--c2));color:#fff;
+  box-shadow:0 3px 12px -3px color-mix(in srgb,var(--c1) 55%,transparent)}
+.seg button .ic{width:15px;height:15px}
+
+/* ==========================================================================
+   广场
+   ========================================================================== */
+.post{padding:17px;border-radius:20px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  box-shadow:var(--shadow-sm);margin-bottom:13px}
+.post-hd{display:flex;gap:10px;align-items:center;margin-bottom:11px}
+.post-name{font-size:13.5px;font-weight:700;display:flex;gap:6px;align-items:center}
+.post-time{font-size:11px;color:var(--ink3)}
+.post-body{font-size:13.5px;line-height:1.75;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.post-actions{display:flex;gap:6px;margin-top:13px;padding-top:11px;border-top:1px solid var(--line)}
+.pact{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:9px;
+  border:none;background:transparent;cursor:pointer;font-size:12px;font-weight:600;
+  color:var(--ink3);font-family:inherit;transition:all .18s}
+.pact:hover{background:var(--glass2);color:var(--ink)}
+.pact.on{color:var(--c1)}
+.pact.on .ic{fill:var(--c1);stroke:var(--c1)}
+.pact .ic{width:15px;height:15px;stroke-width:2}
+.comments{margin-top:11px;padding:11px 13px;border-radius:13px;background:var(--glass2);
+  display:flex;flex-direction:column;gap:8px;border:1px solid var(--line)}
+.comment{display:flex;gap:8px;font-size:12.5px;line-height:1.6}
+.comment b{color:var(--c1);font-weight:700;flex:0 0 auto}
+.comment-box{display:flex;gap:7px;margin-top:9px}
+.comment-box .input{padding:7px 11px;font-size:12.5px;border-radius:11px}
+
+/* ==========================================================================
+   聊天
+   ========================================================================== */
+.chat-layout{display:flex;gap:14px;height:100%;min-height:0}
+.conv-list{width:272px;flex:0 0 272px;display:flex;flex-direction:column;overflow:hidden;
+  border-radius:22px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:var(--shadow-sm)}
+.conv-hd{padding:15px 16px 11px;font-size:13px;font-weight:700;flex:0 0 auto}
+.conv-scroll{flex:1;overflow-y:auto;padding:0 8px 10px}
+.conv-item{display:flex;gap:10px;padding:11px;border-radius:14px;cursor:pointer;transition:background .18s;align-items:center}
+.conv-item:hover{background:var(--glass2)}
+.conv-item.on{background:var(--glass);box-shadow:var(--shadow-sm)}
+.conv-body{flex:1;min-width:0;overflow:hidden}
+.conv-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-last{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.conv-dot{width:7px;height:7px;border-radius:50%;background:var(--c1);flex:0 0 7px}
+
+.chat-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;
+  border-radius:22px;background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:var(--shadow-sm)}
+.chat-top{display:flex;align-items:center;gap:11px;padding:13px 18px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.chat-scroll{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:11px}
+.chat-scroll>*:first-child{margin-top:auto}
+/* 空会话提示在聊天区垂直居中，不贴底 */
+.chat-scroll>.empty{margin-top:auto!important;margin-bottom:auto}
+.chat-scroll>.empty svg{width:34px;height:34px;opacity:.35;margin-bottom:10px}
+.bubble-wrap{display:flex;gap:8px;max-width:76%}
+.bubble-wrap.me{align-self:flex-end;flex-direction:row-reverse}
+.bubble{padding:10px 14px;border-radius:18px;font-size:13.5px;line-height:1.62;word-break:break-word;
+  background:var(--glass2);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.bubble-wrap.me .bubble{background:linear-gradient(140deg,var(--c2),var(--c1));color:#fff;border-color:transparent;
+  box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.bubble-time{font-size:10px;color:var(--ink3);text-align:center;margin:2px 0}
+.chat-input-bar{display:flex;gap:9px;padding:13px 16px;border-top:1px solid var(--line);flex:0 0 auto;align-items:flex-end}
+.chat-input-bar .input{flex:1;border-radius:16px;padding:10px 15px;resize:none;min-height:42px;max-height:110px}
+.quick-row{display:flex;gap:6px;padding:0 16px 9px;flex-wrap:wrap;flex:0 0 auto}
+
+/* 收款卡 */
+.pay-card{width:260px;padding:15px;border-radius:18px;border:1px solid var(--line);
+  background:var(--glass);box-shadow:var(--shadow-sm);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.pay-card-hd{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:.06em;margin-bottom:9px;display:flex;align-items:center;gap:5px}
+.pay-card-amount{font-size:25px;font-weight:800;color:var(--c1);letter-spacing:-.02em;line-height:1.15}
+.pay-card-detail{font-size:11.5px;color:var(--ink3);margin-top:5px;line-height:1.65}
+.pay-card .btn{margin-top:11px;width:100%}
+.pay-done{margin-top:11px;padding:8px;border-radius:11px;text-align:center;font-size:12px;font-weight:700;
+  background:rgba(94,132,66,.14);color:#4A7D3C}
+
+/* ==========================================================================
+   我的
+   ========================================================================== */
+.profile-hero{display:flex;gap:18px;align-items:center;padding:24px 26px;border-radius:24px;
+  background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow-sm);
+  -webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);margin-bottom:16px;flex-wrap:wrap}
+.profile-info{flex:1;min-width:200px}
+.profile-name{font-size:21px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.profile-sub{font-size:12.5px;color:var(--ink3);margin-top:4px;line-height:1.6}
+.profile-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+
+.row{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row-label{font-size:13px;color:var(--ink2);flex:0 0 92px}
+.row-val{font-size:13px;font-weight:600;flex:1;text-align:right;word-break:break-all}
+
+.theme-row{display:flex;gap:9px;flex-wrap:wrap}
+.theme-dot{width:38px;height:38px;border-radius:13px;cursor:pointer;border:2px solid transparent;
+  transition:all .2s;position:relative;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.theme-dot:hover{transform:scale(1.08)}
+.theme-dot.on{border-color:var(--ink);transform:scale(1.06)}
+
+.res-item{display:flex;gap:11px;padding:13px;border-radius:15px;background:var(--glass2);
+  border:1px solid var(--line);align-items:center;margin-bottom:9px;transition:background .18s}
+.res-item:hover{background:var(--glass)}
+.res-icon{width:38px;height:38px;border-radius:12px;flex:0 0 38px;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--c2),var(--c1));color:#fff;font-size:17px;
+  box-shadow:0 4px 12px rgba(0,0,0,.13)}
+
+/* ---------- 弹窗 ---------- */
+.mask{position:fixed;inset:0;z-index:100;background:rgba(20,18,14,.42);
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  display:grid;place-items:center;padding:24px;animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal{width:470px;max-width:100%;max-height:86vh;overflow-y:auto;padding:24px 26px;
+  border-radius:26px;background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);
+  -webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);
+  animation:popIn .26s cubic-bezier(.2,.9,.3,1)}
+.modal.lg{width:600px}
+.modal-hd{display:flex;align-items:center;gap:10px;margin-bottom:17px}
+.modal-hd h3{font-size:17px;font-weight:800;flex:1;letter-spacing:-.01em}
+.modal-x{width:30px;height:30px;border-radius:10px;border:none;background:var(--glass2);cursor:pointer;
+  display:grid;place-items:center;color:var(--ink2);transition:all .18s;flex:0 0 30px}
+.modal-x:hover{background:rgba(220,80,80,.14);color:#D05050}
+.modal-foot{display:flex;gap:9px;margin-top:19px}
+.modal-foot .btn{flex:1}
+
+/* ---------- Toast ---------- */
+.toast-host{position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:300;
+  display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{padding:10px 20px;border-radius:14px;font-size:13px;font-weight:600;
+  background:rgba(30,28,24,.9);color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.3);
+  animation:toastIn .3s cubic-bezier(.2,.9,.3,1);backdrop-filter:blur(14px)}
+.toast.ok{background:rgba(58,122,76,.94)}
+.toast.err{background:rgba(180,58,58,.94)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(.94)}to{opacity:1;transform:none}}
+
+/* ---------- 入场动画 ---------- */
+.enter{animation:enterUp .42s cubic-bezier(.2,.85,.3,1) both}
+@keyframes enterUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.stagger>*{animation:enterUp .5s cubic-bezier(.2,.85,.3,1) both}
+.stagger>*:nth-child(1){animation-delay:.02s}
+.stagger>*:nth-child(2){animation-delay:.06s}
+.stagger>*:nth-child(3){animation-delay:.10s}
+.stagger>*:nth-child(4){animation-delay:.14s}
+.stagger>*:nth-child(5){animation-delay:.18s}
+.stagger>*:nth-child(6){animation-delay:.22s}
+.stagger>*:nth-child(7){animation-delay:.26s}
+.stagger>*:nth-child(8){animation-delay:.30s}
+
+/* ---------- 评分星 ---------- */
+.stars{display:flex;gap:2px}
+.star{width:16px;height:16px;stroke:var(--c1);fill:none;stroke-width:1.6;cursor:pointer;transition:all .15s}
+.star.on{fill:var(--c1)}
+.stars.sm .star{width:13px;height:13px;cursor:default}
+
+/* ---------- 加载骨架 ---------- */
+.splash{position:fixed;inset:0;z-index:400;display:grid;place-items:center;
+  background:var(--bg1);transition:opacity .5s,visibility .5s}
+.splash.hide{opacity:0;visibility:hidden}
+.splash-mark{width:76px;height:76px;border-radius:26px;display:grid;place-items:center;font-size:38px;
+  background:linear-gradient(145deg,var(--c2),var(--c1));color:#fff;margin:0 auto 18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.5);
+  animation:splashPulse 1.6s ease-in-out infinite}
+@keyframes splashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.splash-text{font-size:14px;font-weight:700;color:var(--ink);text-align:center;letter-spacing:.06em}
+.splash-sub{font-size:11px;color:var(--ink3);text-align:center;margin-top:5px;letter-spacing:.14em}
+
+@media(max-width:980px){
+  .sidebar{width:74px;flex-basis:74px;padding:16px 9px}
+  .brand-text,.nav-item span,.side-user-info{display:none}
+  .nav-item{justify-content:center;padding:11px}
+  .nav-item .badge{position:absolute;top:4px;right:4px;margin:0}
+  .conv-list{width:100%;flex-basis:auto}
+  .chat-layout{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 图标库 ===== -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/><circle cx="12" cy="12" r="2.6"/></symbol>
+  <symbol id="i-plaza" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7M7 17h4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-11.9 7.6L4 20.5l1.4-4.4A8.4 8.4 0 1 1 21 11.5Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-8-4.7-8-10a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.3-8 10-8 10Z"/></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H8l-4 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a2 2 0 0 1 0 4h-3a2 2 0 0 0 0 4h3.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5"/><path d="M21 3l-6.5 18-4-9-9-4Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4.5h6a3 3 0 0 1 3 3V21a2.5 2.5 0 0 0-2.5-2.5H4Z"/><path d="M20 4.5h-6a3 3 0 0 0-3 3V21a2.5 2.5 0 0 1 2.5-2.5H20Z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12"/><path d="M8 9a2.5 2.5 0 1 1 4-2c0 2-4 2-4 2Zm8 0a2.5 2.5 0 1 0-4-2c0 2 4 2 4 2Z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 17l5-5-5-5"/><path d="M20 12H9"/><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16Z"/><path d="m14.5 5.5 4 4"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="17" cy="15" r="1.4"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-5.8 6.5-5.8s6.5 2.2 6.5 5.8"/><path d="M16.5 5.2a3.4 3.4 0 0 1 0 6.6"/><path d="M18 14.6c2.1.5 3.5 2.1 3.5 4.4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1.5 5"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+
+<!-- ===== 背景 ===== -->
+<div class="bg">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+</div>
+
+<!-- ===== 启动页 ===== -->
+<div class="splash" id="splash">
+  <div>
+    <div class="splash-mark">📖</div>
+    <div class="splash-text">元生家教中心</div>
+    <div class="splash-sub">YUAN SHENG TUTOR</div>
+  </div>
+</div>
+
+<!-- ===== 应用根 ===== -->
+<div id="app"></div>
+<div class="toast-host" id="toastHost"></div>
+
+<script>
+/* ==========================================================================
+   第 0 部分：存储层（localStorage 模拟数据库）
+   ========================================================================== */
+const DB_KEY = 'yuansheng_tutor_db_v1';
+const SESSION_KEY = 'yuansheng_tutor_session_v1';
+
+/** 口令散列：作业演示用的轻量摘要（生产应由服务端做加盐 PBKDF2/bcrypt） */
+function hashPwd(s) {
+  let h1 = 0x811c9dc5, h2 = 0x1000193;
+  const str = 'ys$' + s;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = (h1 ^ c) * 16777619 >>> 0;
+    h2 = ((h2 << 5) + h2 + c) >>> 0;
+  }
+  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0'));
+}
+
+const uid = (() => { let n = 100; return () => ++n; })();
+const now = () => Date.now();
+
+/* ---------- 种子数据 ---------- */
+function seed() {
+  const pwd = hashPwd('123456');
+  const users = [
+    { id: 1, username: 'wang_math', passwordHash: pwd, name: '王老师', role: 'teacher',
+      gender: '男', city: '哈尔滨', grade: '初三, 高一', subjects: '数学, 物理',
+      teachingMode: '线上, 线下', price: 60, availability: '周末全天 · 工作日 18:00 后',
+      contact: 'wang_math@ys.com', intro: '哈工大数学系硕士，8 年中考冲刺经验。擅长把抽象概念拆成可操作的步骤，带过 40+ 名学员提分 20 分以上。',
+      avatarColor: '#3D5C7D', tokenBalance: 380, lastCheckIn: '', rating: 4.9, ratingCount: 32 },
+    { id: 2, username: 'li_english', passwordHash: pwd, name: '李老师', role: 'teacher',
+      gender: '女', city: '哈尔滨', grade: '初二, 高三', subjects: '英语',
+      teachingMode: '线上', price: 80, availability: '每日 19:00 - 22:00',
+      contact: 'li_english@ys.com', intro: '英国爱丁堡大学 TESOL 硕士，专攻高考英语阅读与写作。主张"先读懂逻辑，再背单词"。',
+      avatarColor: '#C24A69', tokenBalance: 520, lastCheckIn: '', rating: 4.8, ratingCount: 57 },
+    { id: 3, username: 'zhao_physics', passwordHash: pwd, name: '赵老师', role: 'teacher',
+      gender: '男', city: '北京', grade: '高一, 高二', subjects: '物理',
+      teachingMode: '线上, 线下', price: 100, availability: '周三、周五晚 · 周末',
+      contact: 'zhao_physics@ys.com', intro: '中科院物理所博士，擅长竞赛与强基计划辅导。用生活现象引出物理模型，不讲题海。',
+      avatarColor: '#5E8442', tokenBalance: 260, lastCheckIn: '', rating: 5.0, ratingCount: 18 },
+    { id: 4, username: 'chen_chem', passwordHash: pwd, name: '陈老师', role: 'teacher',
+      gender: '女', city: '上海', grade: '初三, 高一', subjects: '化学',
+      teachingMode: '线上', price: 55, availability: '周二、周四 17:00 后',
+      contact: 'chen_chem@ys.com', intro: '华东师大化学教育专业，擅长把方程式和实验现象串成故事线，帮助学生建立体系感。',
+      avatarColor: '#C8892B', tokenBalance: 190, lastCheckIn: '', rating: 4.7, ratingCount: 25 },
+    { id: 5, username: 'stu_liu', passwordHash: pwd, name: '刘同学', role: 'student',
+      gender: '男', city: '哈尔滨', grade: '初三', subjects: '数学, 物理',
+      teachingMode: '线上', price: 0, availability: '周末上午 · 工作日 19:00 后',
+      contact: '', intro: '哈工程附中初三，函数应用题总卡住，想冲省重点。',
+      avatarColor: '#7CBF9E', tokenBalance: 1500, lastCheckIn: '', rating: 0, ratingCount: 0 },
+    { id: 6, username: 'stu_sun', passwordHash: pwd, name: '孙同学', role: 'student',
+      gender: '女', city: '哈尔滨', grade: '高三', subjects: '英语, 语文',
+      teachingMode: '线上', price: 0, availability: '每日 20:00 - 22:00',
+      contact: '', intro: '高三冲刺，阅读长难句读不懂，需要稳定的一对一。',
+      avatarColor: '#7F9AB6', tokenBalance: 1280, lastCheckIn: '', rating: 0, ratingCount: 0 }
+  ];
+
+  const t = now();
+  const posts = [
+    { id: 1, userId: 2, content: '今天给一个高三学生讲阅读，发现他最大的问题不是词汇量，而是每读完一段就忘了上一段讲了什么。\n\n解决办法很朴素：每段读完用一句话概括，写在旁边。四段读完，文章结构自己就浮出来了。坚持两周，他的正确率从 60% 到 82%。\n\n分享给同样卡在这里的同学。', createdAt: t - 3600e3 * 5, likes: [1, 3, 5], comments: [
+      { id: 1, userId: 5, content: '这个方法我试过，确实有用，就是容易坚持不下来', createdAt: t - 3600e3 * 4 },
+      { id: 2, userId: 3, content: '结构意识比刷题量重要，赞同', createdAt: t - 3600e3 * 3 }
+    ]},
+    { id: 2, userId: 3, content: '关于物理错题本，我的建议是：不要抄题。\n\n只写三行——错在哪一步、为什么错、下次怎么避免。抄题花 20 分钟，这三行花 2 分钟，但后者才是真正起作用的。', createdAt: t - 3600e3 * 26, likes: [2, 4], comments: [
+      { id: 3, userId: 6, content: '收到，今晚就改错题本格式', createdAt: t - 3600e3 * 20 }
+    ]},
+    { id: 3, userId: 1, content: '带了个初三孩子，数学从 68 分到 112 分，用了四个月。\n\n没有什么特别的技巧，就是每次课只解决两个问题，解决不了就下次继续。慢，但扎实。', createdAt: t - 3600e3 * 50, likes: [2, 4, 5, 6], comments: [] }
+  ];
+
+  const resources = [
+    { id: 1, userId: 1, title: '初中数学函数专题讲义（含 60 道分层练习）', type: '讲义', subject: '数学',
+      desc: '从一次函数到二次函数，按难度分三档，每档配答案与思路提示。', downloads: 128, createdAt: t - 86400e3 * 6 },
+    { id: 2, userId: 2, title: '高考英语阅读长难句拆解 100 例', type: '题单', subject: '英语',
+      desc: '每句给出主干提取、修饰成分标注、中文直译三层拆解。', downloads: 214, createdAt: t - 86400e3 * 9 },
+    { id: 3, userId: 3, title: '物理实验现象动画合集（外链）', type: '网站', subject: '物理',
+      desc: '收集了 30 个可交互的物理实验演示站点，适合课上投屏。', downloads: 96, createdAt: t - 86400e3 * 12 },
+    { id: 4, userId: 4, title: '初三化学方程式速记卡（可打印）', type: '讲义', subject: '化学',
+      desc: '按反应类型分成 8 组，A4 双面排版，直接打印裁剪。', downloads: 73, createdAt: t - 86400e3 * 3 }
+  ];
+
+  const reviews = [
+    { id: 1, teacherId: 1, studentId: 5, rating: 5, content: '王老师讲题特别有耐心，一道题能换三种讲法，直到我懂。', createdAt: t - 86400e3 * 4 },
+    { id: 2, teacherId: 1, studentId: 6, rating: 5, content: '函数那块彻底通了，期中从 78 到 105。', createdAt: t - 86400e3 * 11 },
+    { id: 3, teacherId: 2, studentId: 5, rating: 4, content: '阅读方法很实用，就是作业有点多。', createdAt: t - 86400e3 * 8 }
+  ];
+
+  /* 预置一段"老师 ↔ 学员"的完整对话 + 一张待支付收款单，便于直接演示结算闭环 */
+  const messages = [
+    { id: 1, pairId: '1_5', senderId: 5, receiverId: 1, content: '王老师好，我初三数学函数那块一直不太懂，能帮我梳理一下吗？', type: 'text', createdAt: t - 900e3 },
+    { id: 2, pairId: '1_5', senderId: 1, receiverId: 5, content: '可以的。你先说说，是听不懂概念，还是题目会做但考试总出错？', type: 'text', createdAt: t - 720e3 },
+    { id: 3, pairId: '1_5', senderId: 5, receiverId: 1, content: '概念大概懂，但一到应用题就不知道从哪下手。', type: 'text', createdAt: t - 600e3 },
+    { id: 4, pairId: '1_5', senderId: 1, receiverId: 5, content: '这是典型的"知道公式、不知道怎么建模"。我们从读题拆条件开始练，三次课应该能看到变化。', type: 'text', createdAt: t - 480e3 },
+    { id: 5, pairId: '1_5', senderId: 1, receiverId: 5, content: '', type: 'payment', hours: 2, tokensPerHour: 600, totalTokens: 1200, paymentStatus: 'pending', createdAt: t - 300e3 }
+  ];
+
+  return { users, posts, resources, reviews, messages, notifications: [], seq: 500 };
+}
+
+/* 旧数据平滑升级：只补缺失字段，不覆盖用户已有内容 */
+function migrate(d) {
+  let changed = false;
+  const preset = {
+    stu_liu: '周末上午 · 工作日 19:00 后',
+    stu_sun: '每日 20:00 - 22:00'
+  };
+  d.users.forEach(u => {
+    if (u.role === 'student' && !u.availability && preset[u.username]) {
+      u.availability = preset[u.username];
+      changed = true;
+    }
+    if (u.role === 'teacher' && u.price == null) { u.price = 0; changed = true; }
+  });
+  if (changed) { try { localStorage.setItem(DB_KEY, JSON.stringify(d)); } catch (e) {} }
+  return d;
+}
+
+/* ---------- 读写 ---------- */
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.users) && d.users.length) return migrate(d);
+    }
+  } catch (e) { console.warn('数据读取失败，重建演示数据', e); }
+  const d = seed();
+  try { localStorage.setItem(DB_KEY, JSON.stringify(d)); } catch (e) {}
+  return d;
+}
+function saveDB() {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+  catch (e) { toast('本地存储写入失败，可能是浏览器隐私模式', 'err'); }
+  if (ONLINE) { clearTimeout(pushTimer); pushTimer = setTimeout(pushState, 140); }
+}
+
+let DB = loadDB();
+
+/* ==========================================================================
+   服务器同步：配了服务器地址就变成多人共享（像微信），没配就是单机演示
+   ========================================================================== */
+const API_KEY = 'ys_api_base';
+let API_BASE = (localStorage.getItem(API_KEY) || '').replace(/\/+$/, '');
+let ONLINE = false;      // 是否已连上服务器
+let SRV_VER = 0;         // 服务器数据版本号
+let pushTimer = null;
+let pollTimer = null;
+let syncing = false;
+
+function apiUrl(p) { return API_BASE + p; }
+
+async function probeServer() {
+  if (!API_BASE) return false;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(apiUrl('/health'), { cache: 'no-store', signal: ctl.signal });
+    clearTimeout(t);
+    if (!r.ok) return false;
+    const j = await r.json();
+    return !!(j && j.ok);
+  } catch (e) { return false; }
+}
+
+/* 拉取服务器数据。force=false 时只在版本变化才覆盖并返回 true */
+async function pullState(force) {
+  if (!ONLINE || syncing) return false;
+  try {
+    const r = await fetch(apiUrl('/state'), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || !j.db || !Array.isArray(j.db.users)) return false;
+    if (!force && Number(j.version) === SRV_VER) return false;
+    SRV_VER = Number(j.version) || 0;
+    DB = j.db;
+    try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+
+/* 把本地改动推回服务器；版本冲突时以服务器为准（别人刚改过） */
+async function pushState() {
+  if (!ONLINE) return;
+  syncing = true;
+  try {
+    const r = await fetch(apiUrl('/state'), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseVersion: SRV_VER, db: DB })
+    });
+    if (r.status === 409) {
+      const j = await r.json();
+      if (j && j.db) { SRV_VER = Number(j.version) || SRV_VER; DB = j.db; render(); }
+    } else if (r.ok) {
+      const j = await r.json();
+      if (j && j.version) SRV_VER = Number(j.version);
+    }
+  } catch (e) {
+    console.warn('同步失败', e);
+  } finally {
+    syncing = false;
+  }
+}
+
+/* 连上服务器后的轮询：别人发的消息 3 秒内出现在你这边 */
+function startPolling() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    if (document.hidden) return;
+    const changed = await pullState(false);
+    if (changed) { loadSession(); render(); scrollChatToEnd(); }
+  }, 3000);
+}
+
+/* 决定后端地址：手动配置优先，其次用「页面自己的地址」（页面由后端托管时同源） */
+async function resolveApiBase() {
+  const manual = (localStorage.getItem(API_KEY) || '').replace(/\/+$/, '');
+  if (manual) {
+    API_BASE = manual;
+    if (await probeServer()) return true;
+  }
+  if (/^https?:$/.test(location.protocol)) {
+    API_BASE = location.origin;
+    if (await probeServer()) {
+      try { localStorage.setItem(API_KEY, API_BASE); } catch (e) {}
+      return true;
+    }
+  }
+  API_BASE = manual || '';
+  return false;
+}
+
+async function bootServer() {
+  ONLINE = await resolveApiBase();
+  if (!ONLINE) return false;
+  await pullState(true);
+  loadSession();
+  startPolling();
+  return true;
+}
+
+/* ==========================================================================
+   第 1 部分：运行时状态
+   ========================================================================== */
+const state = {
+  view: 'home',
+  me: null,
+  activeConv: null,
+  filter: { subject: '', grade: '', city: '', maxPrice: '' },
+  theme: 'sun',
+  dialog: null,
+  commentDraft: {},
+  chatDraft: '',
+  peer: false          /* false = 找对家（老师找学生 / 学生找老师）；true = 找伙伴（同身份） */
+};
+
+function loadSession() {
+  try {
+    const id = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (id) state.me = DB.users.find(u => u.id === id) || null;
+  } catch (e) {}
+}
+function saveSession() {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(state.me ? state.me.id : null)); } catch (e) {}
+}
+
+function loadTheme() {
+  try {
+    const t = localStorage.getItem('ys_theme');
+    if (t) state.theme = t;
+  } catch (e) {}
+  applyTheme(state.theme);
+}
+const THEMES = {
+  sun:    { name: '元生暖阳', c: ['#FFD88A', '#C8892B'] },
+  green:  { name: '清新绿',   c: ['#A8C66C', '#5E8442'] },
+  blue:   { name: '银雾蓝',   c: ['#7F9AB6', '#3D5C7D'] },
+  sakura: { name: '樱花白',   c: ['#FFB7C9', '#C24A69'] },
+  dark:   { name: '夜间',     c: ['#4A7D67', '#7CBF9E'] }
+};
+function applyTheme(t) {
+  state.theme = t;
+  if (t === 'sun') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('ys_theme', t); } catch (e) {}
+}
+
+/* ==========================================================================
+   第 2 部分：工具函数
+   ========================================================================== */
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+function timeAgo(ts) {
+  const d = now() - ts;
+  if (d < 60e3) return '刚刚';
+  if (d < 3600e3) return Math.floor(d / 60e3) + ' 分钟前';
+  if (d < 86400e3) return Math.floor(d / 3600e3) + ' 小时前';
+  if (d < 7 * 86400e3) return Math.floor(d / 86400e3) + ' 天前';
+  const dt = new Date(ts);
+  return (dt.getMonth() + 1) + '月' + dt.getDate() + '日';
+}
+function clockOf(ts) {
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function userById(id) { return DB.users.find(u => u.id === id) || { name: '未知用户', avatarColor: '#999', role: 'student' }; }
+function initial(name) { return (name || '?').trim().charAt(0); }
+function pairId(a, b) { return Math.min(a, b) + '_' + Math.max(a, b); }
+
+function toast(msg, kind) {
+  const host = document.getElementById('toastHost');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .3s,transform .3s';
+    el.style.opacity = '0'; el.style.transform = 'translateY(-10px)';
+    setTimeout(() => el.remove(), 320);
+  }, 2100);
+}
+
+/* ==========================================================================
+   第 3 部分：业务逻辑
+   ========================================================================== */
+
+/* ---------- 认证 ---------- */
+/* 服务器用 SHA-256 存口令，早期演示数据用本地 hashPwd。
+   两种都认，才能既登录服务器账号、也登录老演示账号。 */
+async function sha256hex(s) {
+  try {
+    if (!window.crypto || !crypto.subtle) return null;
+    const buf = new TextEncoder().encode(String(s));
+    const d = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) { return null; }
+}
+
+function pwdMatches(user, password) {
+  if (!user || !user.passwordHash) return false;
+  if (user.passwordHash === hashPwd(password)) return true;
+  /* 服务器种子的 sha256 走这里 */
+  return SHA_CACHE[password] ? user.passwordHash === SHA_CACHE[password] : false;
+}
+const SHA_CACHE = {};
+
+async function preparePwd(password) {
+  const h = await sha256hex(password);
+  if (h) SHA_CACHE[password] = h;
+  return h;
+}
+
+async function doLogin(username, password) {
+  await preparePwd(password);
+  const u = DB.users.find(x => x.username === username.trim());
+  if (!u) return { ok: false, msg: '用户名不存在' };
+  if (!pwdMatches(u, password)) return { ok: false, msg: '密码错误' };
+  state.me = u; saveSession();
+  return { ok: true };
+}
+
+async function doRegister(data) {
+  if (DB.users.some(u => u.username === data.username.trim()))
+    return { ok: false, msg: '用户名已被占用' };
+  const colors = ['#3D5C7D', '#C24A69', '#5E8442', '#C8892B', '#7CBF9E', '#7F9AB6'];
+  const sha = await preparePwd(data.password);
+  const u = {
+    id: DB.seq++, username: data.username.trim(),
+    passwordHash: sha || hashPwd(data.password),
+    name: data.name.trim(), role: data.role, gender: data.gender || '未设置',
+    city: data.city || '哈尔滨', grade: data.grade || '', subjects: data.subjects || '',
+    teachingMode: data.teachingMode || '线上', price: Number(data.price) || 0,
+    availability: '', contact: '', intro: '',
+    avatarColor: colors[Math.floor(Math.random() * colors.length)],
+    tokenBalance: 200, lastCheckIn: '', rating: 0, ratingCount: 0
+  };
+  DB.users.push(u);
+  DB.notifications.push({
+    id: DB.seq++, userId: u.id, title: '欢迎加入元生家教中心',
+    body: '已赠送 200 代币作为新人礼，每日签到可再领 10 代币。',
+    createdAt: now(), read: false
+  });
+  saveDB();
+  state.me = u; saveSession();
+  return { ok: true };
+}
+
+function doLogout() {
+  state.me = null; state.activeConv = null; state.dialog = null;
+  saveSession(); render();
+}
+
+/* ---------- 签到 ---------- */
+function doCheckIn() {
+  const u = state.me;
+  const today = new Date().toDateString();
+  if (u.lastCheckIn === today) return { ok: false, msg: '今天已经签到过了' };
+  u.lastCheckIn = today;
+  u.tokenBalance += 10;
+  saveDB();
+  return { ok: true, msg: '签到成功，+10 代币' };
+}
+
+/* ---------- 匹配（双视角：学生找老师 / 老师找学生） ---------- */
+function getMatches() {
+  const f = state.filter;
+  const myRole = state.me.role;
+  /* peer = true 时找同身份伙伴；否则找对家（老师找学生 / 学生找老师） */
+  const wantRole = state.peer ? myRole : (myRole === 'teacher' ? 'student' : 'teacher');
+  let list = DB.users.filter(u => u.role === wantRole && u.id !== state.me.id);
+  if (f.subject) list = list.filter(u => (u.subjects || '').includes(f.subject));
+  if (f.grade) list = list.filter(u => (u.grade || '').includes(f.grade));
+  if (f.city) list = list.filter(u => (u.city || '').includes(f.city));
+  if (f.maxPrice && wantRole === 'teacher') list = list.filter(u => Number(u.price || 0) <= Number(f.maxPrice));
+  return list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+}
+
+/* ---------- 会话 ---------- */
+function getConversations() {
+  const me = state.me.id;
+  const map = new Map();
+  DB.messages.filter(m => m.senderId === me || m.receiverId === me).forEach(m => {
+    const other = m.senderId === me ? m.receiverId : m.senderId;
+    const k = pairId(me, other);
+    if (!map.has(k)) map.set(k, { pairId: k, otherId: other, last: m, msgs: [] });
+    const c = map.get(k);
+    c.msgs.push(m);
+    if (m.createdAt > c.last.createdAt) c.last = m;
+  });
+  return [...map.values()].sort((a, b) => b.last.createdAt - a.last.createdAt);
+}
+function getThread(otherId) {
+  const me = state.me.id;
+  const k = pairId(me, otherId);
+  return DB.messages.filter(m => m.pairId === k).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+function sendMessage(otherId, text) {
+  if (!text.trim()) return;
+  const k = pairId(state.me.id, otherId);
+  DB.messages.push({
+    id: DB.seq++, pairId: k, senderId: state.me.id, receiverId: otherId,
+    content: text.trim(), type: 'text', createdAt: now()
+  });
+  saveDB(); render();
+  scrollChatToEnd();
+  scheduleDemoReply(otherId);
+}
+
+/* 演示用：对端稍后自动回一句话，让单机版也能看到来回对话
+   （真实部署时删掉本函数及 sendMessage 末尾的调用即可） */
+const DEMO_REPLIES = {
+  teacher: [
+    '收到，方便说一下你目前的情况吗？',
+    '可以的，你平时什么时间比较方便？',
+    '这个我有经验，先聊聊你的目标分数。',
+    '没问题，我可以先给你梳理一下薄弱点。'
+  ],
+  student: [
+    '老师您好，我主要是这块总卡住，想系统补一下。',
+    '方便的话周末上午可以，平时晚上八点后也行。',
+    '我基础还可以，就是做题没有思路。',
+    '好的，那大概怎么收费呢？'
+  ]
+};
+function scheduleDemoReply(otherId) {
+  const other = DB.users.find(u => u.id === otherId);
+  if (!other || !DEMO_REPLIES[other.role]) return;
+  clearTimeout(state.replyTimer);
+  state.replyTimer = setTimeout(() => {
+    const pool = DEMO_REPLIES[other.role];
+    const text = pool[Math.floor(Math.random() * pool.length)];
+    DB.messages.push({
+      id: DB.seq++, pairId: pairId(state.me.id, otherId),
+      senderId: otherId, receiverId: state.me.id,
+      content: text, type: 'text', createdAt: now()
+    });
+    DB.notifications.push({
+      id: DB.seq++, userId: state.me.id, title: `${other.name} 回复了你`,
+      body: text.slice(0, 40), createdAt: now(), read: false
+    });
+    saveDB();
+    render();
+    scrollChatToEnd();
+  }, 1400);
+}
+
+/* ---------- 课程收款 ---------- */
+function sendPaymentRequest(otherId, hours, tokensPerHour) {
+  const k = pairId(state.me.id, otherId);
+  const total = hours * tokensPerHour;
+  DB.messages.push({
+    id: DB.seq++, pairId: k, senderId: state.me.id, receiverId: otherId,
+    content: '', type: 'payment', hours, tokensPerHour, totalTokens: total,
+    paymentStatus: 'pending', createdAt: now()
+  });
+  saveDB(); render(); scrollChatToEnd();
+  toast('收款请求已发出', 'ok');
+}
+
+function payRequest(msgId) {
+  const m = DB.messages.find(x => x.id === msgId);
+  if (!m) return { ok: false, msg: '收款单不存在' };
+  if (m.paymentStatus === 'paid') return { ok: false, msg: '这笔已经支付过了' };
+  const me = state.me;
+  if (me.tokenBalance < m.totalTokens) return { ok: false, msg: '代币不足，请先签到或充值' };
+  me.tokenBalance -= m.totalTokens;
+  const teacher = DB.users.find(u => u.id === m.senderId);
+  if (teacher) teacher.tokenBalance += m.totalTokens;
+  m.paymentStatus = 'paid';
+  m.paidAt = now();
+  saveDB();
+  return { ok: true };
+}
+
+/* ---------- 广场 ---------- */
+function toggleLike(postId) {
+  const p = DB.posts.find(x => x.id === postId);
+  const i = p.likes.indexOf(state.me.id);
+  if (i >= 0) p.likes.splice(i, 1); else p.likes.push(state.me.id);
+  saveDB(); render();
+}
+function addComment(postId, text) {
+  if (!text.trim()) return;
+  const p = DB.posts.find(x => x.id === postId);
+  p.comments.push({ id: DB.seq++, userId: state.me.id, content: text.trim(), createdAt: now() });
+  state.commentDraft[postId] = '';
+  saveDB(); render();
+}
+function createPost(text) {
+  if (!text.trim()) return { ok: false, msg: '内容不能为空' };
+  DB.posts.unshift({
+    id: DB.seq++, userId: state.me.id, content: text.trim(),
+    createdAt: now(), likes: [], comments: []
+  });
+  saveDB();
+  return { ok: true };
+}
+function getFavorites() {
+  const favs = [];
+  DB.posts.forEach(p => { if (p.likes.includes(state.me.id)) favs.push({ type: 'post', item: p }); });
+  DB.resources.forEach(r => {
+    if (r.starredBy && r.starredBy.includes(state.me.id)) favs.push({ type: 'resource', item: r });
+  });
+  return favs;
+}
+
+/* ---------- 资源 ---------- */
+function toggleResourceStar(id) {
+  const r = DB.resources.find(x => x.id === id);
+  if (!r.starredBy) r.starredBy = [];
+  const i = r.starredBy.indexOf(state.me.id);
+  if (i >= 0) r.starredBy.splice(i, 1); else r.starredBy.push(state.me.id);
+  saveDB(); render();
+}
+function addResource(data) {
+  DB.resources.unshift({
+    id: DB.seq++, userId: state.me.id, title: data.title, type: data.type,
+    subject: data.subject, desc: data.desc, downloads: 0, createdAt: now(), starredBy: []
+  });
+  saveDB();
+}
+
+/* ---------- 评价 ---------- */
+function reviewsOf(teacherId) { return DB.reviews.filter(r => r.teacherId === teacherId).sort((a, b) => b.createdAt - a.createdAt); }
+function addReview(teacherId, rating, content) {
+  if (!content.trim()) return { ok: false, msg: '请填写评价内容' };
+  if (DB.reviews.some(r => r.teacherId === teacherId && r.studentId === state.me.id))
+    return { ok: false, msg: '你已经评价过这位老师了' };
+  DB.reviews.push({ id: DB.seq++, teacherId, studentId: state.me.id, rating, content: content.trim(), createdAt: now() });
+  const t = DB.users.find(u => u.id === teacherId);
+  if (t) {
+    const all = reviewsOf(teacherId);
+    t.ratingCount = all.length;
+    t.rating = Math.round(all.reduce((s, r) => s + r.rating, 0) / all.length * 10) / 10;
+  }
+  saveDB();
+  return { ok: true };
+}
+function starsHTML(n, cls) {
+  let h = '<span class="stars ' + (cls || '') + '">';
+  for (let i = 1; i <= 5; i++)
+    h += '<svg class="star ' + (i <= n ? 'on' : '') + '"><use href="#i-star"/></svg>';
+  return h + '</span>';
+}
+
+/* ==========================================================================
+   第 4 部分：渲染
+   ========================================================================== */
+function render() {
+  const app = document.getElementById('app');
+  if (!state.me) {
+    app.innerHTML = renderAuth();
+    bindAuth();
+    return;
+  }
+  app.innerHTML = `
+    <div class="shell">
+      ${renderSidebar()}
+      <main class="main">
+        ${renderView()}
+      </main>
+    </div>
+    ${state.dialog ? renderDialog() : ''}
+  `;
+  bindShell();
+  if (state.view === 'chat') scrollChatToEnd();
+}
+
+/* ---------- 侧边栏 ---------- */
+function renderSidebar() {
+  const me = state.me;
+  const unread = getConversations().length;
+  const navs = [
+    ['home',  'i-home',  '首页'],
+    ['match', 'i-spark', '找人'],
+    ['plaza', 'i-plaza', '广场'],
+    ['chat',  'i-chat',  '消息'],
+    ['mine',  'i-user',  '我的']
+  ];
+  return `
+  <aside class="sidebar glass">
+    <div class="brand">
+      <div class="brand-mark">📖</div>
+      <div class="brand-text">
+        <span class="brand-name">元生家教</span>
+        <span class="brand-sub">YUAN SHENG</span>
+      </div>
+    </div>
+    <nav class="nav">
+      ${navs.map(([k, ic, label]) => `
+        <button class="nav-item ${state.view === k ? 'active' : ''}" data-nav="${k}">
+          <svg class="ic"><use href="#${ic}"/></svg>
+          <span>${label}</span>
+          ${k === 'chat' && unread ? `<span class="badge">${unread}</span>` : ''}
+        </button>`).join('')}
+    </nav>
+    <div class="side-user" data-nav="mine">
+      <div class="avatar sm" style="background:linear-gradient(145deg,${me.avatarColor}cc,${me.avatarColor})">${esc(initial(me.name))}</div>
+      <div class="side-user-info">
+        <div class="side-user-name">${esc(me.name)}</div>
+        <div class="side-user-role">${me.role === 'teacher' ? '老师' : '学生'} · ${me.tokenBalance} 代币</div>
+      </div>
+    </div>
+  </aside>`;
+}
+
+/* ---------- 视图路由 ---------- */
+function renderView() {
+  switch (state.view) {
+    case 'home':  return renderHome();
+    case 'match': return renderMatch();
+    case 'plaza': return renderPlaza();
+    case 'chat':  return renderChat();
+    case 'mine':  return renderMine();
+    default:      return renderHome();
+  }
+}
+
+/* ---------- 首页 ---------- */
+function renderHome() {
+  const me = state.me;
+  const isTeacher = me.role === 'teacher';
+  const hour = new Date().getHours();
+  const greet = hour < 6 ? '夜深了' : hour < 12 ? '早上好' : hour < 14 ? '中午好' : hour < 19 ? '下午好' : '晚上好';
+  const people = DB.users
+    .filter(u => u.role === (isTeacher ? 'student' : 'teacher') && u.id !== me.id)
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0))
+    .slice(0, 3);
+  const myConvs = getConversations().length;
+  const todayChecked = me.lastCheckIn === new Date().toDateString();
+  const peerCount = DB.users.filter(u => u.role === (isTeacher ? 'student' : 'teacher')).length;
+
+  return `
+  <div class="topbar">
+    <div>
+      <h1>${greet}，${esc(me.name)}</h1>
+      <div class="sub">${new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })}</div>
+    </div>
+    
+  </div>
+  <div class="scroll">
+    <div class="hero enter">
+      <div class="hero-greet">元生家教中心 · WEB · ${isTeacher ? '老师端' : '学生端'}</div>
+      <div class="hero-title">${isTeacher
+        ? '让每一堂课<br/>都落到真正需要它的学员身上'
+        : '让每一次讲解<br/>都恰好对上你的卡点'}</div>
+      <div class="hero-desc">${isTeacher
+        ? '按科目、年级、城市筛选学员需求，先沟通再发收款单。代币随结算入账，不用催款。还能找同行伙伴交流经验。'
+        : '按科目、年级、城市和预算智能匹配，聊得清楚再下单。不用预付，课时结算走代币。还能找同学组队互助。'}</div>
+      <div class="hero-actions">
+        <button class="btn btn-solid" data-nav="match">${isTeacher ? '开始找学员' : '开始匹配老师'}</button>
+        <button class="btn" data-act="go-peer"
+                style="background:rgba(255,255,255,.9);color:#7A5218;border-color:transparent;font-weight:600">
+          <svg class="ic"><use href="#i-users"/></svg>
+          <span>找伙伴</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid g4 stagger" style="margin-bottom:16px">
+      <div class="stat">
+        <span class="stat-label">代币余额</span>
+        <span class="stat-value">${me.tokenBalance}<span class="stat-unit">币</span></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">进行中会话</span>
+        <span class="stat-value">${myConvs}<span class="stat-unit">个</span></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">平台${isTeacher ? '学员' : '老师'}</span>
+        <span class="stat-value">${peerCount}<span class="stat-unit">${isTeacher ? '位' : '位'}</span></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">每日签到</span>
+        <span class="stat-value" style="font-size:17px;padding-top:6px">${todayChecked ? '已签到' : '+10 代币'}</span>
+      </div>
+    </div>
+
+    <div class="grid g2" style="align-items:start">
+      <div class="card enter">
+        <div class="card-hd">
+          <svg class="ic" style="color:var(--c1)"><use href="#i-gift"/></svg>
+          <h3>快速开始</h3>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <button class="btn btn-block" data-act="checkin" ${todayChecked ? 'disabled' : ''}>
+            <svg class="ic"><use href="#i-coin"/></svg>
+            <span>${todayChecked ? '今日已签到' : '签到领 10 代币'}</span>
+          </button>
+          <button class="btn btn-block" data-act="new-post">
+            <svg class="ic"><use href="#i-edit"/></svg>
+            <span>发布一条动态</span>
+          </button>
+          <button class="btn btn-block" data-nav="mine">
+            <svg class="ic"><use href="#i-book"/></svg>
+            <span>浏览资源中心</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card enter">
+        <div class="card-hd">
+          <svg class="ic" style="color:var(--c1)"><use href="#i-star"/></svg>
+          <h3>${isTeacher ? '活跃学员需求' : '高评分老师'}</h3>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:11px">
+          ${people.length === 0 ? '<p style="font-size:12.5px;color:var(--ink3)">还没有其他用户</p>' : people.map(t => `
+            <div style="display:flex;gap:10px;align-items:center;cursor:pointer" data-teacher="${t.id}">
+              <div class="avatar sm" style="background:linear-gradient(145deg,${t.avatarColor}cc,${t.avatarColor})">${esc(initial(t.name))}</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center">
+                  <span>${esc(t.name)}</span>
+                  <span class="role-badge ${isTeacher ? 'role-student' : 'role-teacher'}">${isTeacher ? '学员' : '老师'}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--ink3)">${esc(t.subjects)} · ${esc(t.city)}</div>
+              </div>
+              <div style="text-align:right">
+                ${isTeacher
+                  ? `<div style="font-size:12.5px;font-weight:800;color:var(--c1)">${esc(t.grade || '—')}</div><div style="font-size:10px;color:var(--ink3)">求课年级</div>`
+                  : `<div style="font-size:13px;font-weight:800;color:var(--c1)">${t.rating || '—'}</div><div style="font-size:10px;color:var(--ink3)">${t.ratingCount} 条评价</div>`}
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card enter" style="margin-top:14px">
+      <div class="card-hd">
+        <svg class="ic" style="color:var(--c1)"><use href="#i-plaza"/></svg>
+        <h3>广场精选</h3>
+        <div style="flex:1"></div>
+        <button class="btn btn-sm" data-nav="plaza">查看全部</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:13px">
+        ${[...DB.posts].sort((a, b) => b.likes.length - a.likes.length).slice(0, 2).map(p => {
+          const u = userById(p.userId);
+          return `
+          <div style="display:flex;gap:11px;cursor:pointer" data-nav="plaza">
+            <div class="avatar sm" style="background:linear-gradient(145deg,${u.avatarColor}cc,${u.avatarColor})">${esc(initial(u.name))}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12.5px;font-weight:700;display:flex;gap:6px;align-items:center">
+                <span>${esc(u.name)}</span>
+                <span class="role-badge ${u.role === 'teacher' ? 'role-teacher' : 'role-student'}">${u.role === 'teacher' ? '老师' : '学生'}</span>
+                <span style="font-size:11px;color:var(--ink3);font-weight:400">${timeAgo(p.createdAt)}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--ink2);line-height:1.65;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.content)}</div>
+              <div style="font-size:11px;color:var(--ink3);margin-top:4px">♥ ${p.likes.length} · 评论 ${p.comments.length}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 匹配 ---------- */
+function renderMatch() {
+  const f = state.filter;
+  const isTeacher = state.me.role === 'teacher';
+  const peer = !!state.peer;
+  const list = getMatches();
+  const crossLabel = isTeacher ? '找学生' : '找老师';
+  const peerLabel = '找伙伴';
+  const title = peer ? peerLabel : crossLabel;
+  const unit = peer ? (isTeacher ? '位老师同行' : '位同学') : (isTeacher ? '位学员' : '位老师');
+  const SUBJECTS = ['数学', '英语', '物理', '化学', '语文', '生物'];
+  const GRADES = ['初一', '初二', '初三', '高一', '高二', '高三'];
+  const CITIES = ['哈尔滨', '北京', '上海', '深圳', '线上'];
+  /* 价格筛选只在「学生找老师」时出现：找伙伴、老师找学生都不涉及买课 */
+  const showPrice = !peer && !isTeacher;
+
+  return `
+  <div class="topbar">
+    <div>
+      <h1>${title}</h1>
+      <div class="sub">${peer
+        ? `共 ${list.length} ${unit}，和同路人交流经验、互通资源`
+        : `共 ${list.length} ${unit}符合条件`}</div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <button class="btn" data-act="reset-filter">
+      <svg class="ic"><use href="#i-refresh"/></svg>
+      <span>重置筛选</span>
+    </button>
+  </div>
+  <div class="scroll">
+    <div class="seg-wrap">
+      <div class="seg">
+        <button class="${peer ? '' : 'on'}" data-act="mode-cross">
+          <svg class="ic"><use href="#i-search"/></svg><span>${crossLabel}</span>
+        </button>
+        <button class="${peer ? 'on' : ''}" data-act="mode-peer">
+          <svg class="ic"><use href="#i-users"/></svg><span>${peerLabel}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-bar enter">
+      <div class="field">
+        <label>科目</label>
+        <select class="input" data-filter="subject">
+          <option value="">全部科目</option>
+          ${SUBJECTS.map(s => `<option value="${s}" ${f.subject === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>年级</label>
+        <select class="input" data-filter="grade">
+          <option value="">全部年级</option>
+          ${GRADES.map(g => `<option value="${g}" ${f.grade === g ? 'selected' : ''}>${g}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>城市</label>
+        <select class="input" data-filter="city">
+          <option value="">不限</option>
+          ${CITIES.map(c => `<option value="${c}" ${f.city === c ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+      </div>
+      ${showPrice ? `<div class="field">
+        <label>价格上限（元/时）</label>
+        <select class="input" data-filter="maxPrice">
+          <option value="">不限</option>
+          ${[50, 60, 80, 100, 150].map(p => `<option value="${p}" ${String(f.maxPrice) === String(p) ? 'selected' : ''}>≤ ${p}</option>`).join('')}
+        </select>
+      </div>` : ''}
+    </div>
+
+    ${list.length === 0 ? `
+      <div class="card empty">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <p>没有符合条件的${peer ? (isTeacher ? '老师同行' : '同学') : (isTeacher ? '学员' : '老师')}，试试放宽筛选</p>
+      </div>` : `
+      <div class="grid g3 stagger">
+        ${list.map(t => t.role === 'student' ? renderStudentCard(t, peer) : renderTeacherCard(t, peer)).join('')}
+      </div>`}
+  </div>`;
+}
+
+/* ---------- 学员卡（老师视角 / 学生找伙伴） ---------- */
+function renderStudentCard(s, peer) {
+  return `
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="avatar" style="background:linear-gradient(145deg,${s.avatarColor}cc,${s.avatarColor})">${esc(initial(s.name))}</div>
+      <div style="flex:1;min-width:0">
+        <div class="tcard-name">
+          <span>${esc(s.name)}</span>
+          <span class="role-badge role-student">学员</span>
+        </div>
+        <div class="tcard-meta">${esc(s.city || '未设置')} · ${esc(s.gender || '')} · 求${esc(s.grade || '—')}</div>
+      </div>
+    </div>
+    <div class="tcard-tags">
+      ${(s.subjects || '').split(',').filter(Boolean).slice(0, 3).map(x =>
+        `<span class="tag tag-soft">补 ${esc(x.trim())}</span>`).join('')}
+      ${(s.grade || '').split(',').filter(Boolean).slice(0, 2).map(g =>
+        `<span class="tag">${esc(g.trim())}</span>`).join('')}
+    </div>
+    <div style="font-size:12px;color:var(--ink2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+      ${esc(s.intro || '这位学员还没有填写需求说明。')}
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:8px;
+         font-size:11.5px;color:var(--ink3);border-top:1px solid var(--line)">
+      <svg class="ic" style="width:14px;height:14px;stroke-width:2"><use href="#i-clock"/></svg>
+      <span>期望时间：${esc(s.availability || '待沟通')}</span>
+    </div>
+    <div class="tcard-actions">
+      <button class="btn btn-sm" data-teacher="${s.id}">查看需求</button>
+      <button class="btn btn-sm btn-primary" data-chat="${s.id}">${peer ? '打个招呼' : '联系学员'}</button>
+    </div>
+  </div>`;
+}
+
+function renderTeacherCard(t, peer) {
+  return `
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="avatar" style="background:linear-gradient(145deg,${t.avatarColor}cc,${t.avatarColor})">${esc(initial(t.name))}</div>
+      <div style="flex:1;min-width:0">
+        <div class="tcard-name">
+          <span>${esc(t.name)}</span>
+          <span class="role-badge role-teacher">老师</span>
+        </div>
+        <div class="tcard-meta">${esc(t.city)} · ${esc(t.teachingMode)} · ${t.rating || '暂无评分'}</div>
+      </div>
+    </div>
+    <div class="tcard-tags">
+      ${(t.subjects || '').split(',').filter(Boolean).slice(0, 3).map(s =>
+        `<span class="tag">${esc(s.trim())}</span>`).join('')}
+      ${(t.grade || '').split(',').filter(Boolean).slice(0, 2).map(g =>
+        `<span class="tag">${esc(g.trim())}</span>`).join('')}
+    </div>
+    <div style="font-size:12px;color:var(--ink2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+      ${esc(t.intro || '这位老师还没有填写介绍。')}
+    </div>
+    <div class="tcard-price">
+      <b>${t.price || '—'}</b><span>元 / 小时 · 约 ${(t.price || 0) * 10} 代币</span>
+    </div>
+    <div class="tcard-actions">
+      <button class="btn btn-sm" data-teacher="${t.id}">查看详情</button>
+      <button class="btn btn-sm btn-primary" data-chat="${t.id}">${peer ? '交流一下' : '发消息'}</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 广场 ---------- */
+function renderPlaza() {
+  const posts = [...DB.posts].sort((a, b) => b.createdAt - a.createdAt);
+  return `
+  <div class="topbar">
+    <div>
+      <h1>广场</h1>
+      <div class="sub">${posts.length} 条动态 · 老师与学生都在这里</div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <button class="btn btn-primary" data-act="new-post">
+      <svg class="ic"><use href="#i-plus"/></svg>
+      <span>发布动态</span>
+    </button>
+  </div>
+  <div class="scroll" style="max-width:900px;margin:0 auto;width:100%">
+    ${posts.length === 0 ? `
+      <div class="card empty"><svg class="ic"><use href="#i-plaza"/></svg><p>还没有动态，来发第一条</p></div>
+    ` : posts.map(p => renderPost(p)).join('')}
+  </div>`;
+}
+
+function renderPost(p) {
+  const u = userById(p.userId);
+  const liked = p.likes.includes(state.me.id);
+  const roleCls = u.role === 'teacher' ? 'role-teacher' : 'role-student';
+  const draft = state.commentDraft[p.id] || '';
+  return `
+  <div class="post enter">
+    <div class="post-hd">
+      <div class="avatar sm" style="background:linear-gradient(145deg,${u.avatarColor}cc,${u.avatarColor})">${esc(initial(u.name))}</div>
+      <div style="flex:1;min-width:0">
+        <div class="post-name">
+          <span>${esc(u.name)}</span>
+          <span class="role-badge ${roleCls}">${u.role === 'teacher' ? '老师' : '学生'}</span>
+        </div>
+        <div class="post-time">${timeAgo(p.createdAt)}</div>
+      </div>
+    </div>
+    <div class="post-body">${esc(p.content)}</div>
+    <div class="post-actions">
+      <button class="pact ${liked ? 'on' : ''}" data-like="${p.id}">
+        <svg class="ic"><use href="#i-heart"/></svg>
+        <span>${p.likes.length || '喜欢'}</span>
+      </button>
+      <button class="pact" data-toggle-comment="${p.id}">
+        <svg class="ic"><use href="#i-comment"/></svg>
+        <span>${p.comments.length || '评论'}</span>
+      </button>
+    </div>
+    ${p.comments.length ? `
+      <div class="comments">
+        ${p.comments.map(c => {
+          const cu = userById(c.userId);
+          return `<div class="comment"><b>${esc(cu.name)}</b><span>${esc(c.content)}</span></div>`;
+        }).join('')}
+      </div>` : ''}
+    <div class="comment-box">
+      <input class="input" placeholder="说点什么…" value="${esc(draft)}" data-comment-input="${p.id}" />
+      <button class="btn btn-sm btn-primary" data-comment-send="${p.id}">发送</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 聊天 ---------- */
+/* 快捷话术按「我的身份 × 对方身份」取，避免老师说出学生的话 */
+function quickReplies(other) {
+  const meTeacher = state.me.role === 'teacher';
+  const otherTeacher = other.role === 'teacher';
+  if (meTeacher && !otherTeacher) {
+    return [
+      '同学你好，先说说你现在的情况？',
+      '你主要卡在哪一步？',
+      '什么时间方便上课？',
+      '可以先试一节，看看合不合适'
+    ];
+  }
+  if (!meTeacher && otherTeacher) {
+    return [
+      '老师您好，想咨询一下课程',
+      '请问您还有时间吗？',
+      '大概什么价位',
+      '可以先试听吗'
+    ];
+  }
+  if (meTeacher && otherTeacher) {
+    return [
+      '同行你好，交流下经验？',
+      '你主要带哪个学段？',
+      '有合适的学员可以互相推荐',
+      '这个知识点你一般怎么讲？'
+    ];
+  }
+  return [
+    '你也在补哪几科？',
+    '要不要一起刷题？',
+    '这个知识点你会吗？',
+    '你用的什么资料？'
+  ];
+}
+
+function renderChat() {
+  const convs = getConversations();
+  if (!state.activeConv && convs.length) state.activeConv = convs[0].otherId;
+
+  /* 从「联系 XX」直接进来时可能还没有历史消息：只要指定了聊天对象，就直接开对话框 */
+  const target = state.activeConv ? DB.users.find(u => u.id === state.activeConv) : null;
+
+  if (!convs.length && !target) {
+    return `
+    <div class="topbar"><div><h1>消息</h1><div class="sub">还没有会话</div></div></div>
+    <div class="scroll">
+      <div class="card empty">
+        <svg class="ic"><use href="#i-chat"/></svg>
+        <p>还没有聊天记录，去「找人」发起第一段对话</p>
+        <button class="btn btn-primary" data-nav="match" style="margin-top:8px">去找人</button>
+      </div>
+    </div>`;
+  }
+
+  /* 正在聊但还没有任何消息的人，也要出现在左侧列表里 */
+  const rows = convs.slice();
+  if (target && !rows.some(c => c.otherId === state.activeConv)) {
+    rows.unshift({ otherId: state.activeConv, last: null });
+  }
+
+  const other = target || userById(state.activeConv);
+  const msgs = getThread(state.activeConv);
+  const isTeacher = state.me.role === 'teacher';
+  const isPeerTeacher = other.role === 'teacher' && isTeacher;
+  const isPeerStudent = other.role === 'student' && !isTeacher;
+
+  return `
+  <div class="topbar">
+    <div><h1>消息</h1><div class="sub">${rows.length} 个会话</div></div>
+  </div>
+  <div class="chat-layout" style="flex:1;padding-bottom:16px">
+    <div class="conv-list">
+      <div class="conv-hd">全部会话</div>
+      <div class="conv-scroll">
+        ${rows.map(c => {
+          const cu = userById(c.otherId);
+          const last = c.last;
+          const preview = !last
+            ? '开始新对话'
+            : last.type === 'payment' ? '【课程收款】' : last.content;
+          return `
+          <div class="conv-item ${c.otherId === state.activeConv ? 'on' : ''}" data-conv="${c.otherId}">
+            <div class="avatar sm" style="background:linear-gradient(145deg,${cu.avatarColor}cc,${cu.avatarColor})">${esc(initial(cu.name))}</div>
+            <div class="conv-body">
+              <div class="conv-name">${esc(cu.name)}</div>
+              <div class="conv-last">${esc(preview)}</div>
+            </div>
+            <div class="conv-dot"></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="chat-main">
+      <div class="chat-top">
+        <div class="avatar sm" style="background:linear-gradient(145deg,${other.avatarColor}cc,${other.avatarColor})">${esc(initial(other.name))}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:700">${esc(other.name)}</div>
+          <div style="font-size:11.5px;color:var(--ink3)">
+            ${other.role === 'teacher' ? esc(other.subjects || '老师') + ' · ' + esc(other.city || '') : esc(other.grade || '学生') + ' · ' + (isPeerStudent ? '同学' : '学员')}
+          </div>
+        </div>
+        <button class="btn btn-sm" data-teacher="${other.id}">${other.role === 'teacher' ? '查看资料' : '查看需求'}</button>
+      </div>
+
+      <div class="chat-scroll" id="chatScroll">
+        ${msgs.length === 0 ? `
+          <div class="empty" style="padding:32px">
+            <svg class="ic"><use href="#i-chat"/></svg>
+            <p>${isPeerTeacher
+              ? '和同行聊聊教学心得，互相推荐学生'
+              : isPeerStudent
+                ? '和同学互相取经，一起组队学习'
+                : `还没有消息，给${esc(other.name)}发第一条消息吧`}</p>
+          </div>` : msgs.map(m => renderMessage(m, other)).join('')}
+      </div>
+
+      <div class="quick-row">
+        ${quickReplies(other).map(q => `<button class="btn btn-sm btn-ghost" data-quick="${esc(q)}">${esc(q)}</button>`).join('')}
+        ${isTeacher && other.role === 'student'
+          ? `<button class="btn btn-sm" data-act="pay-request"><svg class="ic" style="width:14px;height:14px"><use href="#i-wallet"/></svg><span>发起收款</span></button>`
+          : ''}
+      </div>
+
+      <div class="chat-input-bar">
+        <textarea class="input" id="chatInput" placeholder="输入消息，Enter 发送，Shift+Enter 换行…">${esc(state.chatDraft)}</textarea>
+        <button class="btn btn-primary" data-act="send-chat">
+          <svg class="ic"><use href="#i-send"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMessage(m, other) {  const mine = m.senderId === state.me.id;
+  if (m.type === 'payment') {
+    const canPay = !mine && m.paymentStatus === 'pending';
+    return `
+    <div class="bubble-wrap ${mine ? 'me' : ''}">
+      <div class="pay-card">
+        <div class="pay-card-hd">
+          <svg class="ic" style="width:14px;height:14px"><use href="#i-wallet"/></svg>
+          <span>课程收款</span>
+        </div>
+        <div class="pay-card-amount">${m.totalTokens} <span style="font-size:13px;color:var(--ink3);font-weight:600">代币</span></div>
+        <div class="pay-card-detail">
+          ${m.hours} 课时 × ${m.tokensPerHour} 代币/课时<br/>
+          约合 ¥${(m.totalTokens / 10).toFixed(0)} · ${clockOf(m.createdAt)}
+        </div>
+        ${m.paymentStatus === 'paid'
+          ? `<div class="pay-done">✓ 已完成支付</div>`
+          : canPay
+            ? `<button class="btn btn-primary btn-sm" data-pay="${m.id}">支付 ${m.totalTokens} 代币</button>`
+            : `<div class="pay-card-detail" style="margin-top:10px;color:var(--c1);font-weight:600">等待对方支付</div>`}
+      </div>
+    </div>`;
+  }
+  return `
+  <div class="bubble-wrap ${mine ? 'me' : ''}">
+    <div class="avatar sm" style="background:linear-gradient(145deg,${(mine ? state.me : other).avatarColor}cc,${(mine ? state.me : other).avatarColor})">${esc(initial((mine ? state.me : other).name))}</div>
+    <div class="bubble">${esc(m.content)}</div>
+  </div>`;
+}
+
+function scrollChatToEnd() {
+  requestAnimationFrame(() => {
+    const s = document.getElementById('chatScroll');
+    if (s) s.scrollTop = s.scrollHeight;
+  });
+}
+
+/* ---------- 我的 ---------- */
+function renderMine() {
+  const me = state.me;
+  const favs = getFavorites();
+  const myPosts = DB.posts.filter(p => p.userId === me.id);
+  const myReviews = DB.reviews.filter(r => r.studentId === me.id);
+  const todayChecked = me.lastCheckIn === new Date().toDateString();
+
+  return `
+  <div class="topbar">
+    <div><h1>我的</h1><div class="sub">资料、代币、资源都在这里</div></div>
+    <div class="topbar-spacer"></div>
+    <button class="btn" data-act="open-settings">
+      <svg class="ic"><use href="#i-settings"/></svg>
+      <span>设置</span>
+    </button>
+  </div>
+  <div class="scroll">
+    <div class="profile-hero enter">
+      <div class="avatar lg" style="background:linear-gradient(145deg,${me.avatarColor}cc,${me.avatarColor})">${esc(initial(me.name))}</div>
+      <div class="profile-info">
+        <div class="profile-name">
+          <span>${esc(me.name)}</span>
+          <span class="role-badge ${me.role === 'teacher' ? 'role-teacher' : 'role-student'}">${me.role === 'teacher' ? '老师' : '学生'}</span>
+        </div>
+        <div class="profile-sub">${esc(me.city || '未设置城市')} · ${esc(me.subjects || '未设置科目')} ${me.grade ? '· ' + esc(me.grade) : ''}</div>
+        <div class="profile-tags">
+          <span class="tag tag-accent">${me.tokenBalance} 代币</span>
+          ${me.price ? `<span class="tag">${me.price} 元/时</span>` : ''}
+          <span class="tag">${myPosts.length} 条动态</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn btn-primary" data-act="checkin" ${todayChecked ? 'disabled' : ''}>
+          <svg class="ic"><use href="#i-coin"/></svg>
+          <span>${todayChecked ? '今日已签到' : '签到 +10'}</span>
+        </button>
+        <button class="btn" data-act="edit-profile">
+          <svg class="ic"><use href="#i-edit"/></svg>
+          <span>编辑资料</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid g2" style="align-items:start">
+      <div class="card enter">
+        <div class="card-hd"><svg class="ic" style="color:var(--c1)"><use href="#i-book"/></svg><h3>资源分享中心</h3>
+          <div style="flex:1"></div>
+          <button class="btn btn-sm" data-act="new-resource"><svg class="ic" style="width:14px;height:14px"><use href="#i-plus"/></svg><span>分享</span></button>
+        </div>
+        ${DB.resources.length === 0 ? '<p style="font-size:12.5px;color:var(--ink3)">还没有人分享资源</p>' :
+          DB.resources.slice(0, 5).map(r => {
+            const u = userById(r.userId);
+            const starred = (r.starredBy || []).includes(state.me.id);
+            return `
+            <div class="res-item">
+              <div class="res-icon">${r.type === '讲义' ? '📄' : r.type === '题单' ? '📝' : '🔗'}</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12.5px;font-weight:700;line-height:1.45">${esc(r.title)}</div>
+                <div style="font-size:11px;color:var(--ink3);margin-top:2px">${esc(u.name)} · ${esc(r.subject)} · ${r.downloads} 次下载</div>
+              </div>
+              <button class="pact ${starred ? 'on' : ''}" data-res-star="${r.id}">
+                <svg class="ic"><use href="#i-heart"/></svg>
+              </button>
+            </div>`;
+          }).join('')}
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card enter">
+        <div class="card-hd"><svg class="ic" style="color:var(--c1)"><use href="#i-heart"/></svg><h3>我的收藏</h3></div>
+        ${favs.length === 0 ? '<p style="font-size:12.5px;color:var(--ink3)">还没有收藏内容，去广场点赞或收藏资源</p>' :
+          favs.slice(0, 6).map(f => f.type === 'post' ? `
+            <div class="res-item">
+              <div class="res-icon">💬</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12.5px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">${esc(f.item.content)}</div>
+                <div style="font-size:11px;color:var(--ink3);margin-top:2px">${esc(userById(f.item.userId).name)} · ${timeAgo(f.item.createdAt)}</div>
+              </div>
+            </div>` : `
+            <div class="res-item">
+              <div class="res-icon">📄</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12.5px;font-weight:600;line-height:1.45">${esc(f.item.title)}</div>
+                <div style="font-size:11px;color:var(--ink3);margin-top:2px">资源 · ${esc(f.item.subject)}</div>
+              </div>
+            </div>`).join('')}
+      </div>
+
+      <div class="card enter" style="margin-top:14px">
+        <div class="card-hd"><svg class="ic" style="color:var(--c1)"><use href="#i-edit"/></svg><h3>我的动态</h3>
+          <div style="flex:1"></div>
+          <button class="btn btn-sm" data-act="new-post"><svg class="ic" style="width:14px;height:14px"><use href="#i-plus"/></svg><span>发一条</span></button>
+        </div>
+        ${myPosts.length === 0 ? '<p style="font-size:12.5px;color:var(--ink3)">还没有发过动态</p>' :
+          myPosts.slice(0, 4).map(p => `
+            <div class="res-item">
+              <div class="res-icon">💬</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-size:12.5px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">${esc(p.content)}</div>
+                <div style="font-size:11px;color:var(--ink3);margin-top:2px">${timeAgo(p.createdAt)} · ♥ ${p.likes.length} · 评论 ${p.comments.length}</div>
+              </div>
+            </div>`).join('')}
+      </div>
+      </div>
+    </div>
+
+    <div class="card enter" style="margin-top:14px">
+      <div class="card-hd"><svg class="ic" style="color:var(--c1)"><use href="#i-user"/></svg><h3>账号信息</h3></div>
+      <div class="row"><span class="row-label">用户名</span><span class="row-val">${esc(me.username)}</span></div>
+      <div class="row"><span class="row-label">身份</span><span class="row-val">${me.role === 'teacher' ? '老师' : '学生'}</span></div>
+      <div class="row"><span class="row-label">城市</span><span class="row-val">${esc(me.city || '未设置')}</span></div>
+      <div class="row"><span class="row-label">科目</span><span class="row-val">${esc(me.subjects || '未设置')}</span></div>
+      <div class="row"><span class="row-label">年级</span><span class="row-val">${esc(me.grade || '未设置')}</span></div>
+      <div class="row"><span class="row-label">授课方式</span><span class="row-val">${esc(me.teachingMode || '未设置')}</span></div>
+      <div class="row"><span class="row-label">联系方式</span><span class="row-val">${esc(me.contact || '未设置')}</span></div>
+      <div class="row"><span class="row-label">我的评价</span><span class="row-val">${myReviews.length} 条</span></div>
+    </div>
+
+    <div class="card enter" style="margin-top:14px">
+      <div class="card-hd"><svg class="ic" style="color:var(--c1)"><use href="#i-settings"/></svg><h3>外观主题</h3></div>
+      <div class="theme-row">
+        ${Object.entries(THEMES).map(([k, v]) => `
+          <div class="theme-dot ${state.theme === k ? 'on' : ''}" title="${v.name}"
+               style="background:linear-gradient(145deg,${v.c[0]},${v.c[1]})" data-theme-dot="${k}"></div>`).join('')}
+      </div>
+      <p style="font-size:11.5px;color:var(--ink3);margin-top:11px">当前：${THEMES[state.theme].name} · 共 5 套配色，对应原 App 的主题系统</p>
+      <button class="btn btn-block" style="margin-top:16px" data-act="logout">
+        <svg class="ic"><use href="#i-logout"/></svg>
+        <span>退出登录</span>
+      </button>
+      <button class="btn btn-block btn-ghost" style="margin-top:8px" data-act="reset-demo">
+        <span>重置为演示数据</span>
+      </button>
+    </div>
+  </div>`;
+}
+
+/* ==========================================================================
+   第 5 部分：登录页
+   ========================================================================== */
+let authMode = 'login';
+let authRole = 'student';
+
+function renderAuth() {
+  return `
+  <div class="auth-wrap">
+    <div class="auth-card glass enter">
+      <div class="auth-logo">📖</div>
+      <div class="auth-title">元生家教中心</div>
+      <div class="auth-sub">按科目与预算匹配老师 · 课时结算走代币</div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab ${authMode === 'login' ? 'active' : ''}" data-auth-mode="login">登录</button>
+        <button class="auth-tab ${authMode === 'register' ? 'active' : ''}" data-auth-mode="register">注册</button>
+      </div>
+
+      ${authMode === 'login' ? `
+        <div class="field">
+          <label>用户名</label>
+          <input class="input" id="fUser" placeholder="请输入用户名" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <input class="input" id="fPass" type="password" placeholder="请输入密码" />
+        </div>
+        <button class="btn btn-primary btn-block" style="margin-top:6px" data-act="login">登录</button>
+        <div class="demo-hint">
+          演示账号：<b>wang_math</b> / <b>li_english</b> / <b>stu_liu</b>　密码统一 <b>123456</b>
+        </div>
+      ` : `
+        <div class="role-pick">
+          <div class="role-opt ${authRole === 'student' ? 'on' : ''}" data-auth-role="student">
+            <svg class="ic"><use href="#i-user"/></svg>
+            <span class="role-opt-name">我是学生</span>
+            <span class="role-opt-desc">找老师，按需付费</span>
+          </div>
+          <div class="role-opt ${authRole === 'teacher' ? 'on' : ''}" data-auth-role="teacher">
+            <svg class="ic"><use href="#i-shield"/></svg>
+            <span class="role-opt-name">我是老师</span>
+            <span class="role-opt-desc">接单，赚取代币</span>
+          </div>
+        </div>
+        <div class="field"><label>用户名（登录用）</label><input class="input" id="rUser" placeholder="字母或数字，如 li_hua" autocomplete="off" /></div>
+        <div class="field"><label>姓名 / 昵称</label><input class="input" id="rName" placeholder="显示给其他人的名字" /></div>
+        <div class="field"><label>密码</label><input class="input" id="rPass" type="password" placeholder="至少 6 位" /></div>
+        <div class="grid g2" style="gap:0 12px">
+          <div class="field"><label>城市</label><input class="input" id="rCity" placeholder="如 哈尔滨" value="哈尔滨" /></div>
+          <div class="field"><label>科目（逗号分隔）</label><input class="input" id="rSubj" placeholder="如 数学, 物理" /></div>
+        </div>
+        <div class="grid g2" style="gap:0 12px">
+          <div class="field"><label>年级（逗号分隔）</label><input class="input" id="rGrade" placeholder="如 初三, 高一" /></div>
+          <div class="field"><label>课时价（元/时）</label><input class="input" id="rPrice" type="number" placeholder="学生可不填" /></div>
+        </div>
+        <button class="btn btn-primary btn-block" style="margin-top:6px" data-act="register">创建账号</button>
+        <div class="demo-hint">注册即赠送 <b>200 代币</b>，每日签到再领 10 代币。</div>
+      `}
+    </div>
+  </div>`;
+}
+
+function bindAuth() {
+  document.querySelectorAll('[data-auth-mode]').forEach(el => {
+    el.onclick = () => { authMode = el.dataset.authMode; render(); };
+  });
+  document.querySelectorAll('[data-auth-role]').forEach(el => {
+    el.onclick = () => { authRole = el.dataset.authRole; render(); };
+  });
+  const btn = document.querySelector('[data-act="login"]');
+  if (btn) btn.onclick = async () => {
+    const u = document.getElementById('fUser').value.trim();
+    const p = document.getElementById('fPass').value;
+    if (!u || !p) return toast('请填写用户名和密码', 'err');
+    btn.disabled = true;
+    const r = await doLogin(u, p);
+    btn.disabled = false;
+    if (!r.ok) return toast(r.msg, 'err');
+    toast('登录成功', 'ok');
+    state.view = 'home';
+    render();
+  };
+  const reg = document.querySelector('[data-act="register"]');
+  if (reg) reg.onclick = async () => {
+    const data = {
+      username: document.getElementById('rUser').value.trim(),
+      name: document.getElementById('rName').value.trim(),
+      password: document.getElementById('rPass').value,
+      city: document.getElementById('rCity').value.trim(),
+      subjects: document.getElementById('rSubj').value.trim(),
+      grade: document.getElementById('rGrade').value.trim(),
+      price: document.getElementById('rPrice').value,
+      role: authRole
+    };
+    if (!data.username) return toast('请填写用户名', 'err');
+    if (!data.name) return toast('请填写姓名', 'err');
+    if (data.password.length < 6) return toast('密码至少 6 位', 'err');
+    reg.disabled = true;
+    const r = await doRegister(data);
+    reg.disabled = false;
+    if (!r.ok) return toast(r.msg, 'err');
+    toast('注册成功，已赠送 200 代币', 'ok');
+    state.view = 'home';
+    render();
+  };
+  // Enter 提交
+  ['fUser', 'fPass'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.onkeydown = e => { if (e.key === 'Enter') btn && btn.click(); };
+  });
+}
+
+/* ==========================================================================
+   第 6 部分：事件绑定
+   ========================================================================== */
+function bindShell() {
+  // 导航
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    el.onclick = () => { state.view = el.dataset.nav; state.dialog = null; render(); };
+  });
+
+  // 筛选
+  document.querySelectorAll('[data-filter]').forEach(el => {
+    el.onchange = () => { state.filter[el.dataset.filter] = el.value; render(); };
+  });
+
+  const resetBtn = document.querySelector('[data-act="reset-filter"]');
+  if (resetBtn) resetBtn.onclick = () => {
+    state.filter = { subject: '', grade: '', city: '', maxPrice: '' };
+    render();
+  };
+
+  // 找对家 / 找伙伴 切换
+  const mc = document.querySelector('[data-act="mode-cross"]');
+  if (mc) mc.onclick = () => { if (state.peer) { state.peer = false; state.filter.maxPrice = ''; render(); } };
+  const mp = document.querySelector('[data-act="mode-peer"]');
+  if (mp) mp.onclick = () => { if (!state.peer) { state.peer = true; state.filter.maxPrice = ''; render(); } };
+  const gp = document.querySelector('[data-act="go-peer"]');
+  if (gp) gp.onclick = () => { state.peer = true; state.filter = { subject: '', grade: '', city: '', maxPrice: '' }; state.view = 'match'; render(); };
+
+  // 签到
+  const ck = document.querySelector('[data-act="checkin"]');
+  if (ck) ck.onclick = () => {
+    const r = doCheckIn();
+    toast(r.msg, r.ok ? 'ok' : 'err');
+    if (r.ok) render();
+  };
+
+  // 新动态
+  const np = document.querySelector('[data-act="new-post"]');
+  if (np) np.onclick = () => { state.dialog = { type: 'post' }; render(); };
+
+  // 老师详情
+  document.querySelectorAll('[data-teacher]').forEach(el => {
+    el.onclick = e => { e.stopPropagation(); state.dialog = { type: 'teacher', id: Number(el.dataset.teacher) }; render(); };
+  });
+
+  // 发消息
+  document.querySelectorAll('[data-chat]').forEach(el => {
+    el.onclick = e => {
+      e.stopPropagation();
+      state.activeConv = Number(el.dataset.chat);
+      state.view = 'chat';
+      render();
+    };
+  });
+
+  // 会话切换
+  document.querySelectorAll('[data-conv]').forEach(el => {
+    el.onclick = () => { state.activeConv = Number(el.dataset.conv); render(); };
+  });
+
+  // 点赞
+  document.querySelectorAll('[data-like]').forEach(el => {
+    el.onclick = () => toggleLike(Number(el.dataset.like));
+  });
+
+  // 评论输入
+  document.querySelectorAll('[data-comment-input]').forEach(el => {
+    el.oninput = () => { state.commentDraft[el.dataset.commentInput] = el.value; };
+    el.onkeydown = e => {
+      if (e.key === 'Enter') {
+        addComment(Number(el.dataset.commentInput), el.value);
+      }
+    };
+  });
+  document.querySelectorAll('[data-comment-send]').forEach(el => {
+    el.onclick = () => {
+      const id = el.dataset.commentSend;
+      const input = document.querySelector(`[data-comment-input="${id}"]`);
+      addComment(Number(id), input ? input.value : '');
+    };
+  });
+
+  // 资源收藏
+  document.querySelectorAll('[data-res-star]').forEach(el => {
+    el.onclick = () => toggleResourceStar(Number(el.dataset.resStar));
+  });
+
+  // 主题切换
+  document.querySelectorAll('[data-theme-dot]').forEach(el => {
+    el.onclick = () => { applyTheme(el.dataset.themeDot); render(); };
+  });
+
+  // 快捷话术
+  document.querySelectorAll('[data-quick]').forEach(el => {
+    el.onclick = () => {
+      const ta = document.getElementById('chatInput');
+      if (ta) { ta.value = el.dataset.quick; ta.focus(); state.chatDraft = ta.value; }
+    };
+  });
+
+  // 聊天输入
+  const ci = document.getElementById('chatInput');
+  if (ci) {
+    ci.oninput = () => { state.chatDraft = ci.value; };
+    ci.onkeydown = e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        doSendChat();
+      }
+    };
+  }
+
+  const sendBtn = document.querySelector('[data-act="send-chat"]');
+  if (sendBtn) sendBtn.onclick = doSendChat;
+
+  // 支付
+  document.querySelectorAll('[data-pay]').forEach(el => {
+    el.onclick = () => {
+      const r = payRequest(Number(el.dataset.pay));
+      if (!r.ok) return toast(r.msg, 'err');
+      toast('支付成功', 'ok');
+      render();
+    };
+  });
+
+  // 发起收款
+  const pr = document.querySelector('[data-act="pay-request"]');
+  if (pr) pr.onclick = () => { state.dialog = { type: 'pay-req' }; render(); };
+
+  // 资料编辑
+  const ep = document.querySelector('[data-act="edit-profile"]');
+  if (ep) ep.onclick = () => { state.dialog = { type: 'profile' }; render(); };
+
+  const st = document.querySelector('[data-act="open-settings"]');
+  if (st) st.onclick = () => { state.dialog = { type: 'settings' }; render(); };
+
+  const nr = document.querySelector('[data-act="new-resource"]');
+  if (nr) nr.onclick = () => { state.dialog = { type: 'resource' }; render(); };
+
+  /* --- 服务器同步设置 --- */
+  const saveApi = document.querySelector('[data-act="save-api"]');
+  if (saveApi) saveApi.onclick = async () => {
+    const el = document.getElementById('apiBaseInput');
+    const v = (el ? el.value : '').trim().replace(/\/+$/, '');
+    API_BASE = v;
+    try { localStorage.setItem(API_KEY, v); } catch (e) {}
+    if (!v) { ONLINE = false; clearInterval(pollTimer); toast('已切回单机模式', 'ok'); render(); return; }
+    saveApi.disabled = true;
+    saveApi.textContent = '连接中…';
+    const ok = await probeServer();
+    ONLINE = ok;
+    if (ok) {
+      await pullState(true);
+      loadSession();
+      startPolling();
+      toast('已连接服务器，数据开始同步', 'ok');
+    } else {
+      clearInterval(pollTimer);
+      toast('连不上这个地址，检查端口是否放行', 'err');
+    }
+    render();
+  };
+
+  const testApi = document.querySelector('[data-act="test-api"]');
+  if (testApi) testApi.onclick = async () => {
+    const el = document.getElementById('apiBaseInput');
+    const v = (el ? el.value : '').trim().replace(/\/+$/, '');
+    if (!v) { toast('先填服务器地址', 'err'); return; }
+    const keep = API_BASE;
+    API_BASE = v;
+    testApi.disabled = true;
+    testApi.textContent = '测试中…';
+    const ok = await probeServer();
+    API_BASE = keep;
+    testApi.disabled = false;
+    testApi.textContent = '测试连接';
+    toast(ok ? '连接成功，服务器在线' : '连不上，可能是端口没放行', ok ? 'ok' : 'err');
+  };
+
+  const clearApi = document.querySelector('[data-act="clear-api"]');
+  if (clearApi) clearApi.onclick = () => {
+    API_BASE = '';
+    ONLINE = false;
+    clearInterval(pollTimer);
+    try { localStorage.removeItem(API_KEY); } catch (e) {}
+    toast('已断开，切回单机模式', 'ok');
+    render();
+  };
+
+  const lo = document.querySelector('[data-act="logout"]');
+  if (lo) lo.onclick = () => { state.dialog = { type: 'logout' }; render(); };
+
+  const rd = document.querySelector('[data-act="reset-demo"]');
+  if (rd) rd.onclick = () => {
+    if (!confirm('这会清空当前所有数据并恢复演示账号，确定吗？')) return;
+    localStorage.removeItem(DB_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    DB = loadDB();
+    state.me = null; state.view = 'home';
+    toast('已重置为演示数据', 'ok');
+    render();
+  };
+
+  bindDialog();
+}
+
+function doSendChat() {
+  const ta = document.getElementById('chatInput');
+  if (!ta || !state.activeConv) return;
+  const text = ta.value;
+  if (!text.trim()) return;
+  state.chatDraft = '';
+  sendMessage(state.activeConv, text);
+}
+
+/* ==========================================================================
+   第 7 部分：弹窗
+   ========================================================================== */
+function renderDialog() {
+  const d = state.dialog;
+  let body = '';
+  switch (d.type) {
+    case 'post': body = dialogPost(); break;
+    case 'teacher': body = dialogTeacher(d.id); break;
+    case 'pay-req': body = dialogPayReq(); break;
+    case 'profile': body = dialogProfile(); break;
+    case 'resource': body = dialogResource(); break;
+    case 'settings': body = dialogSettings(); break;
+    case 'logout': body = dialogLogout(); break;
+    case 'review': body = dialogReview(d.id); break;
+    default: body = '';
+  }
+  return `<div class="mask" data-mask="1"><div class="modal ${d.type === 'teacher' ? 'lg' : ''}">${body}</div></div>`;
+}
+
+function modalHead(title, icon) {
+  return `
+  <div class="modal-hd">
+    <svg class="ic" style="color:var(--c1)"><use href="#${icon}"/></svg>
+    <h3>${title}</h3>
+    <button class="modal-x" data-close="1"><svg class="ic" style="width:16px;height:16px"><use href="#i-close"/></svg></button>
+  </div>`;
+}
+
+function dialogPost() {
+  return `
+  ${modalHead('发布动态', 'i-edit')}
+  <div class="field">
+    <label>说点什么</label>
+    <textarea class="input" id="dPost" style="min-height:140px" placeholder="分享一次教学心得、一个学习方法，或者一个困惑…"></textarea>
+  </div>
+  <div class="modal-foot">
+    <button class="btn" data-close="1">取消</button>
+    <button class="btn btn-primary" data-act="submit-post">发布</button>
+  </div>`;
+}
+
+function dialogTeacher(id) {
+  const t = userById(id);
+
+  /* --- 学员视角：展示求课需求 --- */
+  if (t.role === 'student') {
+    return `
+    ${modalHead('学员需求', 'i-user')}
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:17px">
+      <div class="avatar lg" style="background:linear-gradient(145deg,${t.avatarColor}cc,${t.avatarColor})">${esc(initial(t.name))}</div>
+      <div style="flex:1">
+        <div style="font-size:18px;font-weight:800;display:flex;gap:7px;align-items:center">
+          <span>${esc(t.name)}</span>
+          <span class="role-badge role-student">学员</span>
+        </div>
+        <div style="font-size:12px;color:var(--ink3);margin-top:3px">
+          ${esc(t.city || '未设置城市')} · ${esc(t.gender || '')} · 求${esc(t.grade || '—')}
+        </div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:9px">需要补的科目</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
+      ${(t.subjects || '').split(',').filter(Boolean).map(s => `<span class="tag tag-soft">${esc(s.trim())}</span>`).join('') || '<span class="tag">未指定</span>'}
+    </div>
+
+    <div style="font-size:13px;line-height:1.75;color:var(--ink2);padding:13px;border-radius:14px;
+         background:var(--glass2);border:1px solid var(--line);margin-bottom:14px">${esc(t.intro || '这位学员还没有填写需求说明。')}</div>
+
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="stat" style="padding:12px 15px">
+        <span class="stat-label">期望上课时间</span>
+        <span class="stat-value" style="font-size:14.5px;line-height:1.55;padding-top:2px">${esc(t.availability || '待沟通')}</span>
+      </div>
+      <div class="stat" style="padding:12px 15px">
+        <span class="stat-label">授课方式</span>
+        <span class="stat-value" style="font-size:14.5px;line-height:1.55;padding-top:2px">${esc(t.teachingMode || '不限')}</span>
+      </div>
+    </div>
+
+    <p style="font-size:11.5px;color:var(--ink3);line-height:1.7;margin-bottom:4px">
+      建议先沟通清楚需求与课时安排，再发起收款单。
+    </p>
+
+    <div class="modal-foot">
+      <button class="btn" data-close="1">关闭</button>
+      <button class="btn btn-primary" data-act="chat-this" data-tid="${id}">联系学员</button>
+    </div>`;
+  }
+
+  /* --- 老师视角：展示老师资料 --- */
+  const revs = reviewsOf(id);
+  const already = DB.reviews.some(r => r.teacherId === id && r.studentId === state.me.id);
+  return `
+  ${modalHead('老师资料', 'i-user')}
+  <div style="display:flex;gap:14px;align-items:center;margin-bottom:17px">
+    <div class="avatar lg" style="background:linear-gradient(145deg,${t.avatarColor}cc,${t.avatarColor})">${esc(initial(t.name))}</div>
+    <div style="flex:1">
+      <div style="font-size:18px;font-weight:800;display:flex;gap:7px;align-items:center">
+        <span>${esc(t.name)}</span>
+        <span class="role-badge role-teacher">老师</span>
+      </div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:3px">
+        ${esc(t.city)} · ${esc(t.teachingMode)} · ${esc(t.availability || '时间灵活')}
+      </div>
+      <div style="display:flex;gap:7px;align-items:center;margin-top:6px">
+        ${starsHTML(Math.round(t.rating || 0), 'sm')}
+        <span style="font-size:11.5px;color:var(--ink3)">${t.rating || '—'} · ${t.ratingCount || 0} 条评价</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="font-size:13px;line-height:1.75;color:var(--ink2);padding:13px;border-radius:14px;
+       background:var(--glass2);border:1px solid var(--line);margin-bottom:14px">${esc(t.intro || '这位老师还没有填写介绍。')}</div>
+
+  <div class="grid g2" style="margin-bottom:14px">
+    <div class="stat" style="padding:12px 15px">
+      <span class="stat-label">课时价</span>
+      <span class="stat-value" style="font-size:21px">${t.price || '—'}<span class="stat-unit">元/时</span></span>
+    </div>
+    <div class="stat" style="padding:12px 15px">
+      <span class="stat-label">约合代币</span>
+      <span class="stat-value" style="font-size:21px">${(t.price || 0) * 10}<span class="stat-unit">币/时</span></span>
+    </div>
+  </div>
+
+  <div style="font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:9px">擅长科目与年级</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
+    ${(t.subjects || '').split(',').filter(Boolean).map(s => `<span class="tag tag-soft">${esc(s.trim())}</span>`).join('')}
+    ${(t.grade || '').split(',').filter(Boolean).map(g => `<span class="tag">${esc(g.trim())}</span>`).join('')}
+  </div>
+
+  <div style="font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:9px">学员评价（${revs.length}）</div>
+  ${revs.length === 0 ? '<p style="font-size:12.5px;color:var(--ink3);margin-bottom:14px">还没有评价</p>' :
+    `<div style="display:flex;flex-direction:column;gap:9px;margin-bottom:14px;max-height:200px;overflow-y:auto">
+      ${revs.map(r => {
+        const su = userById(r.studentId);
+        return `
+        <div style="padding:11px 13px;border-radius:13px;background:var(--glass2);border:1px solid var(--line)">
+          <div style="display:flex;gap:7px;align-items:center;margin-bottom:5px">
+            <span style="font-size:12px;font-weight:700">${esc(su.name)}</span>
+            ${starsHTML(r.rating, 'sm')}
+            <span style="font-size:10.5px;color:var(--ink3);margin-left:auto">${timeAgo(r.createdAt)}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--ink2);line-height:1.6">${esc(r.content)}</div>
+        </div>`;
+      }).join('')}
+    </div>`}
+
+  <div class="modal-foot">
+    <button class="btn" data-close="1">关闭</button>
+    ${state.me.role === 'student' ? `
+      <button class="btn" data-act="open-review" data-tid="${id}" ${already ? 'disabled' : ''}>
+        <span>${already ? '已评价' : '写评价'}</span>
+      </button>` : ''}
+    <button class="btn btn-primary" data-act="chat-this" data-tid="${id}">发消息</button>
+  </div>`;
+}
+
+function dialogPayReq() {
+  const me = state.me;
+  return `
+  ${modalHead('发起课程收款', 'i-wallet')}
+  <p style="font-size:12.5px;color:var(--ink3);margin-bottom:16px;line-height:1.7">
+    按课时数量发起收款，对方确认后扣减代币并转入你的账户。1 元 = 10 代币。
+  </p>
+  <div class="field"><label>课时数</label><input class="input" id="dHours" type="number" value="1" min="1" /></div>
+  <div class="field"><label>每课时代币数（当前默认 ${(me.price || 60) * 10}）</label>
+    <input class="input" id="dRate" type="number" value="${(me.price || 60) * 10}" min="1" /></div>
+  <div class="modal-foot">
+    <button class="btn" data-close="1">取消</button>
+    <button class="btn btn-primary" data-act="submit-pay-req">发送收款请求</button>
+  </div>`;
+}
+
+function dialogProfile() {
+  const me = state.me;
+  return `
+  ${modalHead('编辑资料', 'i-edit')}
+  <div class="field"><label>姓名 / 昵称</label><input class="input" id="pName" value="${esc(me.name)}" /></div>
+  <div class="grid g2" style="gap:0 12px">
+    <div class="field"><label>城市</label><input class="input" id="pCity" value="${esc(me.city || '')}" /></div>
+    <div class="field"><label>联系方式</label><input class="input" id="pContact" value="${esc(me.contact || '')}" /></div>
+  </div>
+  <div class="field"><label>科目（逗号分隔）</label><input class="input" id="pSubj" value="${esc(me.subjects || '')}" /></div>
+  <div class="field"><label>年级（逗号分隔）</label><input class="input" id="pGrade" value="${esc(me.grade || '')}" /></div>
+  ${me.role === 'teacher' ? `
+    <div class="grid g2" style="gap:0 12px">
+      <div class="field"><label>课时价（元/时）</label><input class="input" id="pPrice" type="number" value="${me.price || 0}" /></div>
+      <div class="field"><label>授课方式</label><input class="input" id="pMode" value="${esc(me.teachingMode || '线上')}" /></div>
+    </div>
+    <div class="field"><label>可授课时间</label><input class="input" id="pAvail" value="${esc(me.availability || '')}" /></div>
+    <div class="field"><label>个人介绍</label><textarea class="input" id="pIntro">${esc(me.intro || '')}</textarea></div>
+  ` : ''}
+  <div class="modal-foot">
+    <button class="btn" data-close="1">取消</button>
+    <button class="btn btn-primary" data-act="submit-profile">保存</button>
+  </div>`;
+}
+
+function dialogResource() {
+  return `
+  ${modalHead('分享资源', 'i-book')}
+  <div class="field"><label>标题</label><input class="input" id="rTitle" placeholder="如 初中数学函数专题讲义" /></div>
+  <div class="grid g2" style="gap:0 12px">
+    <div class="field"><label>类型</label>
+      <select class="input" id="rType"><option>讲义</option><option>题单</option><option>网站</option></select>
+    </div>
+    <div class="field"><label>科目</label><input class="input" id="rSubj2" placeholder="数学" /></div>
+  </div>
+  <div class="field"><label>简介</label><textarea class="input" id="rDesc" placeholder="简单说明内容和适用对象"></textarea></div>
+  <div class="modal-foot">
+    <button class="btn" data-close="1">取消</button>
+    <button class="btn btn-primary" data-act="submit-resource">分享</button>
+  </div>`;
+}
+
+function dialogSettings() {
+  return `
+  ${modalHead('设置', 'i-settings')}
+  <div style="font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:9px">外观主题</div>
+  <div class="theme-row" style="margin-bottom:18px">
+    ${Object.entries(THEMES).map(([k, v]) => `
+      <div class="theme-dot ${state.theme === k ? 'on' : ''}" title="${v.name}"
+           style="background:linear-gradient(145deg,${v.c[0]},${v.c[1]})" data-theme-dot="${k}"></div>`).join('')}
+  </div>
+  <div style="font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:9px">数据</div>
+  <div class="row"><span class="row-label">用户数</span><span class="row-val">${DB.users.length}</span></div>
+  <div class="row"><span class="row-label">消息数</span><span class="row-val">${DB.messages.length}</span></div>
+  <div class="row"><span class="row-label">动态数</span><span class="row-val">${DB.posts.length}</span></div>
+  <div class="row"><span class="row-label">资源数</span><span class="row-val">${DB.resources.length}</span></div>
+  <div class="row"><span class="row-label">存储方式</span>
+    <span class="row-val" style="color:${ONLINE ? 'var(--c1)' : 'var(--ink3)'}">
+      ${ONLINE ? '服务器（多人共享）' : '浏览器 localStorage（单机）'}
+    </span></div>
+
+  <div style="font-size:12px;font-weight:700;color:var(--ink2);margin:16px 0 9px">服务器同步</div>
+  <p style="font-size:11.5px;color:var(--ink3);line-height:1.7;margin-bottom:8px">
+    填上后端地址（例如 <b>http://39.96.35.132:8787</b>）后，账号和消息会存到服务器，
+    别人用同一地址打开就能互相聊天。留空则仅本机可用。
+  </p>
+  <div class="field" style="margin-bottom:10px">
+    <input class="input" id="apiBaseInput" placeholder="http://你的服务器IP:8787"
+           value="${esc(localStorage.getItem(API_KEY) || '')}" />
+  </div>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-sm" data-act="save-api">保存并连接</button>
+    <button class="btn btn-sm" data-act="test-api">测试连接</button>
+    ${ONLINE ? `<button class="btn btn-sm" data-act="clear-api">断开</button>` : ''}
+  </div>
+  <div style="font-size:11px;color:var(--ink3);margin-top:8px">
+    当前状态：<b>${ONLINE ? '已连接 · 每 3 秒自动同步' : '未连接 · 单机模式'}</b>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-primary btn-block" data-close="1">完成</button>
+  </div>`;
+}
+
+function dialogLogout() {
+  return `
+  ${modalHead('退出登录', 'i-logout')}
+  <p style="font-size:13px;color:var(--ink2);line-height:1.75;margin-bottom:6px">
+    确定要退出当前账号吗？本地数据会保留，下次登录还能看到。
+  </p>
+  <div class="modal-foot">
+    <button class="btn" data-close="1">取消</button>
+    <button class="btn btn-primary" data-act="do-logout">退出</button>
+  </div>`;
+}
+
+function dialogReview(id) {
+  return `
+  ${modalHead('评价老师', 'i-star')}
+  <div class="field">
+    <label>评分</label>
+    <div style="display:flex;gap:5px;padding:4px 0" id="reviewStars">
+      ${[1, 2, 3, 4, 5].map(i => `<svg class="star on" data-star="${i}" style="width:24px;height:24px;cursor:pointer" ><use href="#i-star"/></svg>`).join('')}
+    </div>
+  </div>
+  <div class="field"><label>评价内容</label>
+    <textarea class="input" id="dReview" placeholder="上了几节课？效果怎么样？说说真实感受"></textarea></div>
+  <div class="modal-foot">
+    <button class="btn" data-close="1">取消</button>
+    <button class="btn btn-primary" data-act="submit-review" data-tid="${id}">提交评价</button>
+  </div>`;
+}
+
+/* ---------- 弹窗事件 ---------- */
+let reviewRating = 5;
+
+function bindDialog() {
+  const mask = document.querySelector('[data-mask]');
+  if (!mask) return;
+  mask.onclick = e => { if (e.target === mask) { state.dialog = null; render(); } };
+  document.querySelectorAll('[data-close]').forEach(el => {
+    el.onclick = () => { state.dialog = null; render(); };
+  });
+
+  const sp = document.querySelector('[data-act="submit-post"]');
+  if (sp) sp.onclick = () => {
+    const v = document.getElementById('dPost').value;
+    const r = createPost(v);
+    if (!r.ok) return toast(r.msg, 'err');
+    state.dialog = null; toast('发布成功', 'ok');
+    state.view = 'plaza'; render();
+  };
+
+  const ct = document.querySelector('[data-act="chat-this"]');
+  if (ct) ct.onclick = () => {
+    state.activeConv = Number(ct.dataset.tid);
+    state.dialog = null; state.view = 'chat'; render();
+  };
+
+  const sr = document.querySelector('[data-act="submit-pay-req"]');
+  if (sr) sr.onclick = () => {
+    const h = Number(document.getElementById('dHours').value);
+    const rate = Number(document.getElementById('dRate').value);
+    if (!h || h < 1) return toast('课时数至少为 1', 'err');
+    if (!rate || rate < 1) return toast('单价至少为 1 代币', 'err');
+    state.dialog = null;
+    sendPaymentRequest(state.activeConv, h, rate);
+  };
+
+  const spp = document.querySelector('[data-act="submit-profile"]');
+  if (spp) spp.onclick = () => {
+    const me = state.me;
+    me.name = document.getElementById('pName').value.trim() || me.name;
+    me.city = document.getElementById('pCity').value.trim();
+    me.contact = document.getElementById('pContact').value.trim();
+    me.subjects = document.getElementById('pSubj').value.trim();
+    me.grade = document.getElementById('pGrade').value.trim();
+    const pe = document.getElementById('pPrice');
+    if (pe) me.price = Number(pe.value) || 0;
+    const mo = document.getElementById('pMode'); if (mo) me.teachingMode = mo.value.trim();
+    const av = document.getElementById('pAvail'); if (av) me.availability = av.value.trim();
+    const it = document.getElementById('pIntro'); if (it) me.intro = it.value.trim();
+    saveDB(); state.dialog = null; toast('资料已保存', 'ok'); render();
+  };
+
+  const srs = document.querySelector('[data-act="submit-resource"]');
+  if (srs) srs.onclick = () => {
+    const title = document.getElementById('rTitle').value.trim();
+    if (!title) return toast('请填写标题', 'err');
+    addResource({
+      title, type: document.getElementById('rType').value,
+      subject: document.getElementById('rSubj2').value.trim() || '通用',
+      desc: document.getElementById('rDesc').value.trim()
+    });
+    state.dialog = null; toast('资源已分享', 'ok'); render();
+  };
+
+  const dl = document.querySelector('[data-act="do-logout"]');
+  if (dl) dl.onclick = () => { state.dialog = null; doLogout(); };
+
+  const orv = document.querySelector('[data-act="open-review"]');
+  if (orv) orv.onclick = () => {
+    reviewRating = 5;
+    state.dialog = { type: 'review', id: Number(orv.dataset.tid) };
+    render();
+    bindStars();
+  };
+  bindStars();
+
+  const srv = document.querySelector('[data-act="submit-review"]');
+  if (srv) srv.onclick = () => {
+    const content = document.getElementById('dReview').value;
+    const r = addReview(Number(srv.dataset.tid), reviewRating, content);
+    if (!r.ok) return toast(r.msg, 'err');
+    state.dialog = null; toast('评价已提交', 'ok'); render();
+  };
+}
+
+function bindStars() {
+  const box = document.getElementById('reviewStars');
+  if (!box) return;
+  const stars = [...box.querySelectorAll('[data-star]')];
+  const paint = n => stars.forEach((s, i) => s.classList.toggle('on', i < n));
+  stars.forEach(s => {
+    s.onclick = () => { reviewRating = Number(s.dataset.star); paint(reviewRating); };
+    s.onmouseenter = () => paint(Number(s.dataset.star));
+  });
+  box.onmouseleave = () => paint(reviewRating);
+}
+
+/* ==========================================================================
+   第 8 部分：启动
+   ========================================================================== */
+loadTheme();
+loadSession();
+render();
+setTimeout(() => {
+  const sp = document.getElementById('splash');
+  if (sp) sp.classList.add('hide');
+}, 620);
+
+/* 尝试连服务器：连上就切成多人共享模式，连不上就是单机演示 */
+bootServer().then(on => {
+  if (on) {
+    render();
+    toast('已连接服务器，数据实时同步', 'ok');
+  }
+});
+
+// 键盘：Esc 关闭弹窗
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.dialog) { state.dialog = null; render(); }
+});
+</script>
+</body>
+</html>
