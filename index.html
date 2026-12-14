@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><meta name="tutor-server" content="1"><meta name="tutor-server" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>元生家教中心 · Web 版</title>
 <style>
@@ -45,6 +45,47 @@
   --shadow-sm:0 8px 24px rgba(0,0,0,.28);
   --bg1:#16161E; --bg2:#1B2430; --bg3:#20202C; --bg4:#12211D;
 }
+/* 苹果液态玻璃：冷白玻璃 + 高光边缘 + 强折射模糊 */
+[data-theme="liquid"]{
+  --c1:#0A6DDE; --c2:#3FA0FF; --c3:#EEF4FF;
+  --ink:#0A1220; --ink2:#4A5A70; --ink3:#8695A8;
+  --glass:rgba(255,255,255,.46);
+  --glass2:rgba(255,255,255,.26);
+  --line:rgba(255,255,255,.72);
+  --shadow:0 26px 70px rgba(38,64,120,.16), 0 2px 10px rgba(38,64,120,.06);
+  --shadow-sm:0 10px 30px rgba(38,64,120,.10);
+  --bg1:#EDF3FE; --bg2:#D8E7FF; --bg3:#FBE6F2; --bg4:#D8F4FF;
+}
+[data-theme="liquid"] .glass{
+  background:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.28) 52%,rgba(255,255,255,.44));
+  -webkit-backdrop-filter:blur(44px) saturate(215%);
+  backdrop-filter:blur(44px) saturate(215%);
+  border:1px solid rgba(255,255,255,.82);
+  box-shadow:0 30px 80px rgba(38,64,120,.18),
+             0 1px 0 rgba(255,255,255,.95) inset,
+             0 -1px 0 rgba(120,150,200,.16) inset;
+}
+[data-theme="liquid"] .glass::after{
+  background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 64%,rgba(255,255,255,.36));
+  opacity:.9;
+}
+[data-theme="liquid"] .blob{filter:blur(120px);opacity:.6}
+[data-theme="liquid"] .btn-primary{
+  background:linear-gradient(180deg,#4FA9FF,#0A6DDE 78%,#0A63C9);
+  border-color:rgba(255,255,255,.35);
+  box-shadow:0 10px 26px rgba(10,109,222,.30), 0 1px 0 rgba(255,255,255,.55) inset, 0 -2px 6px rgba(0,40,90,.18) inset;
+}
+[data-theme="liquid"] .btn-primary:hover{filter:brightness(1.05);box-shadow:0 14px 32px rgba(10,109,222,.38), 0 1px 0 rgba(255,255,255,.6) inset}
+[data-theme="liquid"] .btn:not(.btn-primary):not(.btn-ghost){
+  background:rgba(255,255,255,.55);
+  border-color:rgba(255,255,255,.85);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 6px 18px rgba(38,64,120,.10);
+}
+[data-theme="liquid"] .nav-item.active{
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.42));
+  box-shadow:0 8px 22px rgba(38,64,120,.14), 0 1px 0 rgba(255,255,255,.9) inset;
+}
+[data-theme="liquid"] .card{background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.36));border-color:rgba(255,255,255,.8)}
 html,body{height:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","SF Pro Text","PingFang SC",
@@ -128,6 +169,8 @@ body{
   border-radius:9px;display:grid;place-items:center;padding:0 5px;color:#fff;
   background:linear-gradient(140deg,var(--c2),var(--c1));
 }
+.pay-frame{width:100%;height:calc(100vh - 190px);min-height:640px;border:1px solid var(--line);border-radius:16px;background:#fffdf8;display:block}
+@media (max-width:700px){.pay-frame{height:calc(100vh - 150px);min-height:520px}}
 .ic{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.9;
     stroke-linecap:round;stroke-linejoin:round}
 
@@ -223,6 +266,7 @@ textarea.input{resize:vertical;min-height:74px;line-height:1.65}
 .role-badge{padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.03em}
 .role-teacher{background:rgba(61,92,125,.16);color:#3D5C7D}
 .role-student{background:rgba(94,132,66,.16);color:#5E8442}
+.role-admin{background:rgba(10,109,222,.14);color:#0A6DDE}
 [data-theme="dark"] .role-teacher{background:rgba(127,154,182,.2);color:#9DBBD8}
 [data-theme="dark"] .role-student{background:rgba(124,191,158,.18);color:#7CBF9E}
 
@@ -962,9 +1006,11 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
 (function (root) {
   'use strict';
   function init(db) {
-    for (const key of ['slots', 'lessons', 'requests', 'applications', 'ledger', 'assignments', 'topics', 'friendRequests', 'matches', 'notes']) {
+    for (const key of ['slots', 'lessons', 'requests', 'applications', 'ledger', 'assignments', 'topics', 'friendRequests', 'matches', 'notes', 'posts', 'resources', 'reviews', 'messages', 'notifications']) {
       db[key] ||= [];
     }
+    /* sessions 是对象不是数组，旧数据里没有这个键时补一个空对象，不然登录会炸 */
+    if (!db.sessions || typeof db.sessions !== 'object' || Array.isArray(db.sessions)) db.sessions = {};
     for (const user of db.users || []) {
       user.friends ||= [];
       /* 自己不能出现在自己的好友里，历史数据里混进去的直接清掉 */
@@ -1020,6 +1066,12 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
     requireValue(me, '请先登录');
     const p = input || {};
     const isTeacher = me.role === 'teacher';
+    /* 学生和老师之间加好友的价钱，老师之间、学生之间免费 */
+    const FRIEND_FEE = 200;
+    /* 老师账号没过管理员审核之前，只能浏览：不能聊天、不能排课、不能收款。
+       没有 verifyStatus 的是历史账号，按已通过处理，别把老账号锁死。 */
+    const needVerified = (message) => requireValue(!isTeacher || (me.verifyStatus !== 'pending' && me.verifyStatus !== 'rejected'),
+      message || '老师账号还在审核中，审核通过后才能聊天、排课和收款');
     const find = (list, id, label) => {
       const item = db[list].find(x => same(x.id, id));
       requireValue(item, label + '不存在');
@@ -1093,6 +1145,20 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         me.price = isTeacher ? number(p.price || 0, 0, 10000, '课时价') : 0;
         me.sampleUrl = safeLink(p.sampleUrl);
         requireValue(!clean(p.sampleUrl, 1500) || me.sampleUrl, '试听链接需以 http:// 或 https:// 开头');
+        /* 老师的学历、学校、专业和证件照以前被这里丢掉了，审核台才会显示「未填 / 没有上传照片」 */
+        if (isTeacher) {
+          me.education = clean(p.education, 60);
+          me.school = clean(p.school, 80);
+          me.major = clean(p.major, 60);
+          if (p.credential && p.credential.content) {
+            const mime = String(p.credential.mime || '');
+            const content = String(p.credential.content);
+            requireValue(/^image\/(png|jpeg)$/.test(mime), '证件照请用 PNG 或 JPG');
+            requireValue(content.length < 4200000, '证件照太大了，换一张小一点的');
+            me.credential = { name: clean(p.credential.name, 100), mime, content };
+          }
+          if (me.verifyStatus === 'rejected') me.verifyStatus = 'pending';  // 改完资料重新回到待审核
+        }
         return;
       }
       case 'checkin': {
@@ -1104,6 +1170,7 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
       }
       case 'slot-add': {
         requireValue(isTeacher, '只有老师能发布时段');
+        needVerified();
         const start = number(p.start, time + 60000, time + 120 * 86400000, '开始时间');
         const duration = number(p.duration, 15, 180, '分钟数');
         const repeat = number(p.repeat ?? 1, 1, 4, '重复周数');
@@ -1224,6 +1291,7 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
       }
       case 'apply': {
         requireValue(isTeacher, '由老师提交教学方案');
+        needVerified();
         const r = find('requests', p.id, '求课单');
         const slot = find('slots', p.slotId, '时段');
         requireValue(r.status === 'open' && slot.teacherId === me.id && slot.mode === r.mode && slotAvailable(slot), '求课单或授课时段不可用');
@@ -1283,6 +1351,7 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
           userId: me.id, title: required(p.title, 100, '资源标题'), type: ['讲义', '题单', '网站'].includes(p.type) ? p.type : '讲义',
           subject: required(p.subject, 40, '科目'), grade: clean(p.grade, 40), topic: clean(p.topic, 80),
           desc: required(p.desc, 300, '简介'), body, links, cover: '',
+          price: Math.round(number(p.price || 0, 0, 100000, '价格')), buyers: [],
           coverFile: p.coverFile?.content ? { mime: p.coverFile.mime, name: clean(p.coverFile.name, 100), content: p.coverFile.content } : null,
           bodyImage: p.bodyImage?.content ? { mime: p.bodyImage.mime, name: clean(p.bodyImage.name, 100), content: p.bodyImage.content } : null,
           url: links[0]?.url || '', file: content ? { mime, name: required(p.file.name, 100, '文件名'), content } : null,
@@ -1482,9 +1551,34 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         me.busy = (me.busy || []).filter(b => b.id !== p.id);
         return { id: p.id };
       }
+      case 'resource-buy': {
+        const resource = find('resources', p.id, '资源');
+        const price = Math.max(0, Math.round(Number(resource.price) || 0));
+        requireValue(price > 0, '这份资源是免费的，直接打开就行');
+        requireValue(resource.userId !== me.id, '这是你自己发布的资源');
+        resource.buyers ||= [];
+        requireValue(!resource.buyers.includes(me.id), '你已经买过这份资源了');
+        requireValue((me.tokenBalance || 0) >= price, '代币不够，去「代币账单」页点右上角「充值代币」');
+        const author = db.users.find(u => u.id === resource.userId);
+        const authorShare = Math.round(price * 0.8);
+        const platformShare = price - authorShare;
+        me.tokenBalance -= price;
+        if (author) author.tokenBalance = (author.tokenBalance || 0) + authorShare;
+        db.platform ||= { balance: 0 };
+        db.platform.balance = (db.platform.balance || 0) + platformShare;
+        resource.buyers.push(me.id);
+        create('ledger', { userId: me.id, lessonId: null, lessonTitle: '买资料：' + resource.title, amount: -price, type: 'resource-buy' });
+        if (author) create('ledger', { userId: author.id, lessonId: null, lessonTitle: '卖出资料：' + resource.title, amount: authorShare, type: 'resource-sale' });
+        create('ledger', { userId: 'platform', lessonId: null, lessonTitle: '平台抽成 20%：' + resource.title, amount: platformShare, type: 'platform-fee' });
+        return { id: resource.id, price, authorShare, platformShare, balance: me.tokenBalance };
+      }
       case 'resource-open': {
         const resource = find('resources', p.id, '资源');
         requireValue(resource.file || resource.url, '该资源没有附件或链接');
+        const needPay = Math.max(0, Math.round(Number(resource.price) || 0));
+        if (needPay > 0 && resource.userId !== me.id && !(resource.buyers || []).includes(me.id)) {
+          requireValue(false, '这份资料 ' + needPay + ' 代币，先买再打开');
+        }
         resource.downloads++;
         return p.linkOnly && resource.url ? { url: resource.url } : resource.file || { url: resource.url };
       }
@@ -1515,10 +1609,20 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         return;
       }
       case 'friend-request': {
+        needVerified('老师账号还在审核中，审核通过后才能加好友');
         const target = other(p.id);
+        requireValue(!(target.role === 'teacher' && target.verifyStatus && target.verifyStatus !== 'approved') || me.role === 'admin',
+          '对方老师资料还没通过审核，暂时不能加好友');
         const mine = me.friends ||= [];
         target.friends ||= [];
         requireValue(!mine.includes(target.id), '你们已经是好友了');
+        const link = () => {
+          if (!mine.includes(target.id)) mine.push(target.id);
+          if (!target.friends.includes(me.id)) target.friends.push(me.id);
+          return { mutual: true, direct: true };
+        };
+        /* 管理员加谁都不用对方点头，也不花钱 */
+        if (me.role === 'admin' || target.role === 'admin') return link();
         const incoming = db.friendRequests.find(r => same(r.fromId, target.id) && same(r.toId, me.id) && r.status === 'pending');
         const outgoing = db.friendRequests.find(r => same(r.fromId, me.id) && same(r.toId, target.id) && r.status === 'pending');
         if (incoming) {
@@ -1529,9 +1633,20 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
           return { mutual: true };
         }
         requireValue(!outgoing, '已经发过好友申请，等对方处理');
-        return create('friendRequests', { fromId: me.id, toId: target.id, status: 'pending' });
+        /* 学生和老师之间加好友收 200 代币，老师之间、学生之间免费；被拒绝会退回去 */
+        const crossRole = (me.role === 'teacher') !== (target.role === 'teacher');
+        if (crossRole) {
+          requireValue(me.tokenBalance >= FRIEND_FEE,
+            '加' + (target.role === 'teacher' ? '老师' : '学生') + '好友要 ' + FRIEND_FEE + ' 代币，你的余额不够，先去充值');
+          me.tokenBalance -= FRIEND_FEE;
+          create('ledger', { userId: me.id, amount: -FRIEND_FEE, type: 'friend-fee', note: '加好友' });
+          db.platform ||= { balance: 0 };
+          db.platform.balance = (Number(db.platform.balance) || 0) + FRIEND_FEE;
+        }
+        return create('friendRequests', { fromId: me.id, toId: target.id, status: 'pending', fee: crossRole ? FRIEND_FEE : 0 });
       }
       case 'friend-accept': {
+        needVerified('老师账号还在审核中，审核通过后才能加好友');
         const request = find('friendRequests', p.id, '好友申请');
         requireValue(same(request.toId, me.id) && request.status === 'pending', '这条好友申请无法处理');
         request.status = 'accepted';
@@ -1548,6 +1663,16 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         requireValue(same(request.toId, me.id) && request.status === 'pending', '这条好友申请无法处理');
         request.status = 'rejected';
         request.handledAt = time;
+        /* 被拒绝的申请，代币原路退回 */
+        if (Number(request.fee) > 0) {
+          const from = db.users.find(u => same(u.id, request.fromId));
+          if (from) {
+            from.tokenBalance += Number(request.fee);
+            create('ledger', { userId: from.id, amount: Number(request.fee), type: 'friend-fee-refund', note: '好友申请被拒绝，退还' });
+          }
+          db.platform ||= { balance: 0 };
+          db.platform.balance = Math.max(0, (Number(db.platform.balance) || 0) - Number(request.fee));
+        }
         return;
       }
       case 'friend-remove': {
@@ -1602,14 +1727,34 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         return { id: target.id };
       }
       case 'message': {
+        needVerified();
         const peer = other(p.id);
         const content = required(p.content, 2000, '消息');
-        if (!(me.friends || []).includes(peer.id)) {
+        /* 对方老师还没过审：管理员能发，其他人先等等 */
+        requireValue(!(peer.role === 'teacher' && peer.verifyStatus && peer.verifyStatus !== 'approved') || me.role === 'admin',
+          '对方老师资料还没通过审核，暂时不能聊天');
+        /* 管理员随便发，不受好友和条数限制 */
+        if (me.role !== 'admin' && peer.role !== 'admin' && !(me.friends || []).includes(peer.id)) {
+          const crossRole = (me.role === 'teacher') !== (peer.role === 'teacher');
+          /* 学生和老师之间不试用，先加好友（200 代币）；同身份之间还是给 3 条消息 */
+          requireValue(!crossRole,
+            '和' + (peer.role === 'teacher' ? '老师' : '学生') + '聊天要先加好友，加好友 ' + FRIEND_FEE + ' 代币。点对方的头像就能发申请');
           const replied = db.messages.some(m => same(m.senderId, peer.id) && same(m.receiverId, me.id));
           const sent = db.messages.filter(m => same(m.senderId, me.id) && same(m.receiverId, peer.id)).length;
           requireValue(replied || sent < 3, '还不是好友，只能先发 3 条消息；可以先发好友申请，对方同意后随便聊');
         }
         return message(peer, { content, type: 'text' });
+      }
+      case 'admin-grant': {
+        requireValue(me.role === 'admin', '只有管理员可以发代币');
+        const target = p.id ? find('users', p.id, '用户') : me;
+        const amount = Math.round(number(p.amount, 1, 1000000, '代币数量'));
+        target.tokenBalance += amount;
+        create('ledger', {
+          userId: target.id, amount, type: 'admin-grant',
+          note: clean(p.note, 60) || (target.id === me.id ? '管理员给自己发币' : '管理员发放')
+        });
+        return { id: target.id, balance: target.tokenBalance };
       }
       case 'read': {
         for (const m of db.messages) {
@@ -1617,15 +1762,20 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         }
         return;
       }
-      case 'post': return create('posts', { userId: me.id, content: required(p.content, 1600, '动态'), likes: [], comments: [] });
+      case 'post': {
+        needVerified();
+        return create('posts', { userId: me.id, content: required(p.content, 1600, '动态'), likes: [], comments: [] });
+      }
       case 'like': return toggle(find('posts', p.id, '动态'), 'likes');
       case 'comment': {
+        needVerified();
         const post = find('posts', p.id, '动态');
         post.comments.push({ id: db.seq++, userId: me.id, content: required(p.content, 500, '评论'), createdAt: time });
         return;
       }
       case 'legacy-pay-request': {
         requireValue(isTeacher, '由老师发起收款');
+        needVerified();
         const student = other(p.id, 'student');
         const hours = number(p.hours, 1, 100, '课时数');
         const tokensPerHour = number(p.rate, 1, 10000, '单价');
@@ -1658,11 +1808,15 @@ let polling = false;
 const extra = {
   courseTab: 'timetable', topic: '', resourceQuery: '', requestQuery: '',
   chatOpen: false, preferSlots: false, preferredDate: '', preferredAfter: '', preferredBefore: '',
-  friendQuery: '', friendTab: 'same'
+  friendQuery: '', friendTab: ''
 };
 const courseNames = { pending: '待确认', confirmed: '已预约', cancelled: '已取消', completed: '已完成' };
 const kindNames = { regular: '一对一' };
-const ledgerNames = { welcome: '注册赠送', checkin: '每日签到', lesson: '课程结算', refund: '课程退款', legacy: '历史聊天收款单' };
+const ledgerNames = {
+  welcome: '注册赠送', checkin: '每日签到', lesson: '课程结算', refund: '课程退款', legacy: '历史聊天收款单',
+  'resource-buy': '买资料', 'resource-sale': '资料卖出', 'platform-fee': '平台抽成',
+  'friend-fee': '加好友', 'friend-fee-refund': '加好友退款', 'admin-grant': '管理员发放'
+};
 
 async function api(route, payload) {
   const options = payload === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
@@ -1721,28 +1875,51 @@ async function bootServer() {
   const result = await api('session');
   if (result.ok) useView(result);
   render();
-  setInterval(refreshServer, 5000);
+  setInterval(refreshServer, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshServer(); });
+  window.addEventListener('focus', () => refreshServer());
+  window.addEventListener('online', () => refreshServer());
+  document.addEventListener('focusout', event => {
+    const t = event.target;
+    if (t && t.matches && t.matches('input, textarea, select')) setTimeout(() => refreshServer(), 300);
+  });
 }
 
-async function refreshServer() {
-  if (!ONLINE || !state.me || document.hidden || inFlight || polling || state.dialog ||
-      document.activeElement?.matches('input, textarea, select')) return;
+async function manualRefresh() {
+  if (!ONLINE) return toast('单机版的数据就在这个浏览器里，不用刷新', 'ok');
+  const ok = await refreshServer(true);
+  toast(ok ? '已是最新' : '这会儿没刷上，稍后再点一次', ok ? 'ok' : 'err');
+}
+
+async function refreshServer(force) {
+  if (!ONLINE || !state.me) return false;
+  if (document.hidden && !force) return false;
+  if (inFlight || polling || state.dialog) return false;
+  if (!force && document.activeElement?.matches('input, textarea, select')) return false;
   const id = state.me.id;
   const before = JSON.stringify(DB);
   polling = true;
+  let ok = false;
   try {
     const result = await api('session');
-    if (!result.ok || !ONLINE || inFlight || state.dialog || state.me?.id !== id || JSON.stringify(DB) !== before) return;
-    if (result.id !== id || JSON.stringify(result.db) !== before) {
-      const panel = document.querySelector('.scroll');
-      const scrollTop = panel?.scrollTop || 0;
-      useView(result);
-      render();
-      const newPanel = document.querySelector('.scroll');
-      if (newPanel) newPanel.scrollTop = scrollTop;
-      if (state.me && state.view === 'chat' && extra.chatOpen) markRead();
+    if (result.ok && ONLINE && state.me?.id === id && JSON.stringify(DB) === before) {
+      if (result.id !== id || JSON.stringify(result.db) !== before) {
+        const panel = document.querySelector('.scroll');
+        const scrollTop = panel?.scrollTop || 0;
+        useView(result);
+        render();
+        const newPanel = document.querySelector('.scroll');
+        if (newPanel) newPanel.scrollTop = scrollTop;
+        if (state.me && state.view === 'chat' && extra.chatOpen) markRead();
+      }
+      ok = true;
     }
-  } finally { polling = false; }
+  } catch (error) {
+    ok = false;
+  } finally {
+    polling = false;
+  }
+  return ok;
 }
 
 const dateText = time => new Date(time).toLocaleString('zh-CN', { month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -1761,7 +1938,7 @@ const inputField = (label, name, value = '', attrs = '') => '<label class="field
 const textField = (label, name, value = '', attrs = '') => '<label class="field"><span>' + label + '</span><textarea class="input" name="' + name + '" ' + attrs + '>' + esc(value) + '</textarea></label>';
 const emptyBox = text => '<div class="card empty"><p>' + text + '</p></div>';
 const button = (label, cmd, data = '', primary = false) => '<button class="btn btn-sm ' + (primary ? 'btn-primary' : '') + '" data-tutor="' + cmd + '" ' + data + '>' + label + '</button>';
-const panelHeading = (title, note, actions = '') => '<div class="topbar"><div><h1>' + title + '</h1><div class="sub">' + note + '</div></div><div class="topbar-spacer"></div><div class="feature-actions">' + actions + '</div></div>';
+const panelHeading = (title, note, actions = '') => '<div class="topbar"><div><h1>' + title + '</h1><div class="sub">' + note + '</div></div><div class="topbar-spacer"></div><div class="feature-actions">' + actions + '<button class="btn btn-ghost btn-sm" type="button" onclick="manualRefresh()" title="立即从服务器取最新数据">刷新</button></div></div>';
 const actionButton = (label, action, id, primary = false) => button(label, 'run', 'data-action="' + action + '" data-id="' + id + '"', primary);
 const dialogButton = (label, dialog, id, primary = false) => button(label, 'dialog', 'data-kind="' + dialog + '" data-id="' + (id || '') + '"', primary);
 const linkFor = (url, label) => TutorRules.safeLink(url) ? '<a class="btn btn-sm" href="' + esc(TutorRules.safeLink(url)) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' : '';
@@ -2154,7 +2331,7 @@ function renderRequests() {
             (!teacher && available && r.status === 'open' ? dialogButton('选择方案并预约', 'accept-application', a.id, true) : '') + '</article>';
         }).join('') + '</div>' : '') +
         '<div class="feature-actions">' + (teacher
-          ? '<button class="btn btn-sm btn-primary" data-chat="' + r.studentId + '">去聊一聊</button>'
+          ? contactButton(userById(r.studentId), '去聊一聊')
           : r.status === 'open' ? actionButton('这个不用了', 'request-close', r.id) : '') + '</div></article>';
     }).join('') + '</div>' : emptyBox(teacher ? (words.length ? '没有找到相关的求助，换个词试试。' : '暂时没有学生发求助。') : '还没有发过求助。把题目和卡住的地方写清楚，老师会主动联系你。')) + '</section>';
 }
@@ -2246,24 +2423,53 @@ function renderLearningMap() {
 function renderResources() {
   const words = extra.resourceQuery.trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean);
   const filtered = DB.resources.filter(r => words.every(word => [r.title, r.subject, r.grade, r.topic, r.type].join(' ').toLowerCase().includes(word)));
-  return panelHeading('资源库', '按年级、科目或知识点找讲义和练习', dialogButton('分享资源', 'share-resource', null, true)) +
+  const priceOf = r => Math.max(0, Math.round(Number(r.price) || 0));
+  const mine = r => r.userId === state.me.id;
+  const bought = r => (r.buyers || []).includes(state.me.id);
+  /* 付费未购买：列表上只给简介和“买下来”，不给“查看详情”入口；管理员保留预览能力 */
+  const needBuy = r => priceOf(r) > 0 && !mine(r) && !bought(r) && state.me.role !== 'admin';
+  return panelHeading('资源库', '按年级、科目或知识点找讲义和练习，定价的资料买了才能打开', dialogButton('分享资源', 'share-resource', null, true)) +
     '<div class="scroll"><form class="resource-search" data-feature-form="resource-search">' + inputField('搜索资源', 'query', extra.resourceQuery, 'placeholder="例如 初三、二次函数"') +
     '<button class="btn">搜索</button></form><div class="grid lesson-grid">' + (filtered.length ? filtered.map(r => '<article class="card lesson-card res-card">' +
       (resCover(r)
         ? '<div class="res-thumb"><img src="' + resCover(r) + '" alt="' + esc(r.title) + ' 封面" loading="lazy"></div>'
         : '<div class="res-thumb res-thumb-text"><em>' + esc(r.subject || '学习') + '</em><span>' + esc(r.type || '资源') + '</span></div>') +
       '<div class="lesson-head">' +
-      '<div><h3>' + esc(r.title) + '</h3><p>' + esc([r.subject, r.grade, r.topic, r.type].filter(Boolean).join(' · ')) + '</p></div></div>' +
-      '<p class="feature-note">' + esc(r.desc) + '</p><div class="feature-actions">' + dialogButton('查看详情', 'resource-preview', r.id, true) +
+      '<div><h3>' + esc(r.title) + '</h3><p>' + esc([r.subject, r.grade, r.topic, r.type].filter(Boolean).join(' · ')) + '</p></div>' +
+      '<span style="font-size:12px;font-weight:700;color:#a2622f;white-space:nowrap;padding-left:8px">' + (priceOf(r) > 0 ? priceOf(r) + ' 代币' : '免费') + '</span></div>' +
+      '<p class="feature-note">' + esc(r.desc) + '</p><div class="feature-actions">' +
+      (needBuy(r) ? actionButton('买下来（' + priceOf(r) + ' 代币）', 'resource-buy', r.id, true) + '<span style="font-size:12px;color:#a2622f;font-weight:700">付费资料，购买后才能看全文</span>'
+        : dialogButton('查看详情', 'resource-preview', r.id, true)) +
+      (bought(r) && !mine(r) ? '<span style="font-size:12px;color:#5E8442;font-weight:700">已购买</span>' : '') +
       actionButton((r.starredBy || []).includes(state.me.id) ? '取消收藏' : '收藏', 'resource-star', r.id) + '</div></article>').join('') : emptyBox('没有找到资源。')) + '</div></div>';
 }
 
 function renderWallet() {
   const rows = DB.ledger.filter(l => l.userId === state.me.id);
-  return panelHeading('代币账单', '可用余额 ' + state.me.tokenBalance + ' 代币') + '<div class="scroll"><div class="card activity-list">' +
+  const isAdmin = state.me.role === 'admin';
+  return panelHeading('代币账单', isAdmin ? '可用余额 ' + state.me.tokenBalance + ' 代币（管理员可以无限发币）' : '可用余额 ' + state.me.tokenBalance + ' 代币，1 元 = 100 代币',
+    isAdmin ? '' : '<a class="btn btn-sm" href="/pay" target="_blank" rel="noopener">充值代币</a>') + '<div class="scroll"><div class="card activity-list">' +
     (rows.length ? rows.map(l => '<div class="activity-row"><div><strong>' + esc(ledgerNames[l.type] || '代币变动') + '</strong><p>' +
       dateText(l.createdAt) + (l.lessonTitle ? ' · ' + esc(l.lessonTitle) : '') + '</p></div><b>' + (l.amount > 0 ? '+' : '') + l.amount + '</b>' +
       (l.lessonId ? button('查看课程', 'jump', 'data-id="' + l.lessonId + '"') : '') + '</div>').join('') : '<p>暂无新流水。历史余额已保留。</p>') + '</div></div>';
+}
+
+function renderTopup() {
+  const me = state.me || {};
+  if (me.role === 'admin') {
+    return panelHeading('代币', '管理员不用充值') +
+      '<div class="scroll">' + emptyBox('管理员不需要充值。去「管理 → 用户」里选一个人直接发代币，给自己发也在那里。') + '</div>';
+  }
+  if (me.role === 'teacher' && (me.verifyStatus === 'pending' || me.verifyStatus === 'rejected')) {
+    return panelHeading('充值代币', '审核通过后才开放') +
+      '<div class="scroll">' + emptyBox('你的老师资料还在管理员审核中。审核通过后这里就能充值了，通过之前只能浏览首页和资源。') + '</div>';
+  }
+  const acc = encodeURIComponent((state.me && state.me.username) || '');
+  const who = esc((state.me && state.me.username) || '');
+  return panelHeading('充值代币', '1 元 = 100 代币，充到自己账号 @' + who,
+    '<a class="btn btn-sm" href="/pay?account=' + acc + '" target="_blank" rel="noopener">新标签打开</a>') +
+    '<div class="scroll"><iframe class="pay-frame" src="/pay?account=' + acc + '" title="充值代币"></iframe>' +
+    '<p class="feature-note" style="margin-top:10px">付完款代币不会瞬间到账，这是正常的：个人收款码没有到账回调。管理员在「管理 → 收款确认」里核对到账后点一下确认，代币就加到你用户名上了。</p></div>';
 }
 
 function topicMatches(teacher, topic) {
@@ -2272,7 +2478,7 @@ function topicMatches(teacher, topic) {
 }
 
 function matchTools() {
-  if (state.me.role === 'teacher' || state.peer) return '';
+  if (state.me.role === 'teacher' || state.me.role === 'admin' || state.peer) return '';
   return '<section class="card match-tools"><div><h3>说说你卡在哪儿</h3><p>' +
     (extra.topic ? '正在找擅长「' + esc(extra.topic) + '」的老师' : '把题目和卡住的地方写下来，合适的老师会主动来聊。') + '</p></div><div class="feature-actions">' +
     dialogButton(extra.topic ? '换个话题' : '发布求助', 'request', null, true) +
@@ -2477,6 +2683,7 @@ function featureDialog(kind, rawId) {
         inputField('科目', 'subject', '', 'required maxlength="40"') + inputField('年级（可选）', 'grade', '', 'maxlength="40"') +
         inputField('知识点（可选）', 'topic', '', 'maxlength="80"') + '</div>' +
         textField('简介（必填，一句话说清这份资源能帮什么）', 'desc', '', 'required maxlength="300" rows="2"') +
+        inputField('价格（代币；填 0 就是免费；卖出去你拿 80%）', 'price', '0', 'type="number" min="0" max="100000" step="10"') +
         inputField('封面图（可选，PNG/JPG，1.5 MB 内）', 'cover', '', 'type="file" accept=".png,.jpg,.jpeg"') +
         textField('正文内容（可选，空一行就是一段）', 'body', '', 'maxlength="4000" rows="6"') +
         inputField('正文里的插图（可选，PNG/JPG，1.5 MB 内）', 'bodyImage', '', 'type="file" accept=".png,.jpg,.jpeg"') +
@@ -2494,7 +2701,7 @@ function featureDialog(kind, rawId) {
         '<div class="post-hd" style="margin-bottom:10px">' +
         '<span class="avatar sm" style="background:linear-gradient(145deg,' + author.avatarColor + 'cc,' + author.avatarColor + ')">' + esc(initial(author.name)) + '</span>' +
         '<div style="flex:1;min-width:0"><div class="post-name"><span>' + esc(author.name) + '</span>' +
-        '<span class="role-badge ' + (author.role === 'teacher' ? 'role-teacher' : 'role-student') + '">' + (author.role === 'teacher' ? '老师' : author.role === 'admin' ? '管理员' : '学生') + '</span></div>' +
+        '<span class="role-badge ' + (author.role === 'teacher' ? 'role-teacher' : author.role === 'admin' ? 'role-admin' : 'role-student') + '">' + (author.role === 'teacher' ? '老师' : author.role === 'admin' ? '管理员' : '学生') + '</span></div>' +
         '<div class="post-time">' + timeAgo(post.createdAt) + '</div></div></div>' +
         '<p class="post-body">' + esc(post.content) + '</p>' +
         (comments.length
@@ -2523,7 +2730,7 @@ function featureDialog(kind, rawId) {
         (friends.length ? '<div class="forward-list">' + friends.map(u =>
           '<button type="button" class="forward-row" data-tutor="run" data-action="map-forward" data-id="' + u.id + '">' +
           '<span class="avatar sm" style="background:linear-gradient(145deg,' + u.avatarColor + 'cc,' + u.avatarColor + ')">' + esc(initial(u.name)) + '</span>' +
-          '<b>' + esc(u.name) + '</b><span class="forward-role">' + (u.role === 'teacher' ? '老师' : '学生') + '</span></button>').join('') + '</div>'
+          '<b>' + esc(u.name) + '</b><span class="forward-role">' + (u.role === 'teacher' ? '老师' : u.role === 'admin' ? '管理员' : '学生') + '</span></button>').join('') + '</div>'
           : emptyBox('你还没有好友。先去「朋友」页加几个同学或老师。')) +
         '<div class="modal-foot"><button type="button" class="btn" data-close>关闭</button></div>';
     }
@@ -2535,7 +2742,7 @@ function featureDialog(kind, rawId) {
         (friends.length ? '<div class="forward-list">' + friends.map(u =>
           '<button type="button" class="forward-row" data-tutor="run" data-action="resource-forward" data-id="' + r.id + ':' + u.id + '">' +
           '<span class="avatar sm" style="background:linear-gradient(145deg,' + u.avatarColor + 'cc,' + u.avatarColor + ')">' + esc(initial(u.name)) + '</span>' +
-          '<b>' + esc(u.name) + '</b><span class="forward-role">' + (u.role === 'teacher' ? '老师' : '学生') + '</span></button>').join('') + '</div>'
+          '<b>' + esc(u.name) + '</b><span class="forward-role">' + (u.role === 'teacher' ? '老师' : u.role === 'admin' ? '管理员' : '学生') + '</span></button>').join('') + '</div>'
           : emptyBox('你还没有好友。先去「朋友」页加几个同学或老师。')) +
         '<div class="modal-foot"><button type="button" class="btn" data-close>关闭</button></div>';
     }
@@ -2547,6 +2754,18 @@ function featureDialog(kind, rawId) {
       const starred = (r.starredBy || []).includes(state.me.id);
       const author = userById(r.userId);
       const bodyImage = r.bodyImage && r.bodyImage.content ? 'data:' + (r.bodyImage.mime || 'image/png') + ';base64,' + r.bodyImage.content : '';
+      if (r.locked) {
+        return modalHead(r.title, 'i-book') +
+          '<p class="res-meta">' + esc([r.subject, r.grade, r.topic, r.type].filter(Boolean).join(' · ')) +
+            ' · ' + esc(author.name) + ' 分享 · ' + (r.downloads || 0) + ' 次打开</p>' +
+          (r.desc ? '<p class="res-intro">' + esc(r.desc) + '</p>' : '') +
+          (cover ? '<figure class="res-figure"><img src="' + cover + '" alt="' + esc(r.title) + ' 封面"></figure>' : '') +
+          '<section class="res-block"><h4>全文要买下来才能看</h4>' +
+            '<p class="feature-note">这份资料 ' + priceOf(r) + ' 代币，买一次永久能看全文和附件。上面是简介，先看看合不合用。</p></section>' +
+          '<div class="modal-foot">' +
+            actionButton('买下来（' + priceOf(r) + ' 代币）', 'resource-buy', r.id, true) +
+            '<button type="button" class="btn" data-close>关闭</button></div>';
+      }
       return modalHead(r.title, 'i-book') +
         '<p class="res-meta">' + esc([r.subject, r.grade, r.topic, r.type].filter(Boolean).join(' · ')) +
           ' · ' + esc(author.name) + ' 分享 · ' + (r.downloads || 0) + ' 次打开</p>' +
@@ -2680,7 +2899,7 @@ function bindFeatures() {
         return update('map-forward', { id, text }, '已经把学习地图发给对方了', () => { state.dialog = null; });
       }
       const msg = {
-        'friend-request': '好友申请已发出，等对方同意',
+        'friend-request': '',
         'match-request': '配对申请已发出，等对方接受',
         'match-accept': '配对成功，现在能互相排课了',
         'match-reject': '先不配，已忽略',
@@ -2688,10 +2907,12 @@ function bindFeatures() {
         'friend-accept': '已同意，你们现在是好友',
         'friend-reject': '已忽略这条申请',
         'friend-remove': '已移除好友',
+        'resource-buy': '买好了，现在能看全文了',
         'resource-forward': '已经转发给对方'
       }[action] || (action.endsWith('star') ? '' : '已更新');
       return update(action, { id }, msg, result => {
-        if (action === 'friend-request' && result?.mutual) toast('对方也申请过你，已直接成为好友', 'ok');
+        if (action === 'friend-request' && result?.direct) toast('已经是好友了，现在就能聊', 'ok');
+        else if (action === 'friend-request' && result?.mutual) toast('对方也申请过你，已直接成为好友', 'ok');
       });
     }
   };
@@ -2702,8 +2923,14 @@ function bindFeatures() {
     const action = form.dataset.featureForm;
     const [id, studentId] = String(form.dataset.id || '').split(':');
     const data = Object.fromEntries(new FormData(form));
+    if (action === 'admin-grant') {
+      const amount = Math.round(Number(data.amount));
+      if (!Number.isFinite(amount) || amount < 1) return toast('填一个正整数', 'err');
+      await update('admin-grant', { id: Number(data.target), amount }, '代币已经发到账户上');
+      return;
+    }
     if (action === 'request-add') { extra.topic = data.topic.trim(); extra.requestQuery = ''; }
-    if (action === 'friend-search') { extra.friendQuery = String(data.q || '').trim(); extra.friendTab = extra.friendTab || 'same'; render(); return; }
+    if (action === 'friend-search') { extra.friendQuery = String(data.q || '').trim(); render(); return; }
     if (action === 'request-search') { extra.requestQuery = data.query; return render(); }
     if (action === 'resource-search') { extra.resourceQuery = data.query; return render(); }
     if (id) data.id = id;
@@ -3267,6 +3494,198 @@ function demoData() {
         { label: '国家中小学智慧教育平台 · 高中英语课程', url: SITE.smartedu },
         { label: '中国大学MOOC · 英语写作课程', url: SITE.mooc }
       ]
+    },
+    {
+      userId: 1001, title: '导数大题五步框架（含 6 道真题拆解）', subject: '数学', grade: '高三', topic: '导数', type: '讲义', price: 800,
+      desc: '求导、定域、解零点、列表判号、回到原函数，五步写熟先拿格式分', cover: 'para', url: '',
+      body: [
+        '导数大题看着难，其实是五步固定动作：求导、写定义域、解导函数零点、列表判号、回到原函数说单调性与极值。把这五步写成肌肉记忆，格式分先稳住。',
+        '真正拉开差距的是分类讨论。零点在不在定义域内、参数取什么范围，决定了要分几类。分类前先在草稿上画一条数轴，把零点标出来，比硬算快。'
+      ],
+      points: [
+        '第一步 定义域：含 ln 必须写 x>0，含分母先排除零点，漏写直接扣分',
+        '第二步 求导并通分：把导函数整理成一个分子，零点才好解',
+        '第三步 解零点：能因式分解就别用求根公式，含参时分参讨论',
+        '第四步 列表：三行写区间、导函数符号、原函数增减，表格比文字清楚',
+        '第五步 收口：恒成立转最值，零点存在性必须写连续与异号两个条件'
+      ],
+      table: { head: ['题型', '识别特征', '起手式'], rows: [
+        ['单调性讨论', '含参数 a 的导函数', '先求零点，再按零点与定义域位置分类'],
+        ['恒成立', '对任意 x 都有 f(x)≥g(x)', '移项构造 h(x)，求 h 的最小值'],
+        ['零点个数', '问方程有几个解', '列表画走势，再看端点极限']
+      ] },
+      links: [
+        { label: '国家中小学智慧教育平台 · 导数专题', url: SITE.smartedu },
+        { label: '人民教育出版社 · 高中数学教材', url: SITE.pep }
+      ]
+    },
+    {
+      userId: 1002, title: '完形填空逻辑关系 8 类（含 4 篇精练）', subject: '英语', grade: '高三', topic: '完形填空', type: '题单', price: 420,
+      desc: '转折、因果、并列、递进、让步、举例、时间、条件，八类关系对应八组信号词', cover: 'wave', url: '',
+      body: [
+        '完形丢分大多不是词不认识，而是没看出上下句是什么关系。先把八类逻辑关系认全，再谈搭配。',
+        '每篇做完只做一件事：把每个空格前后的逻辑关系标出来。标得出来，选项自然收窄到两个。'
+      ],
+      points: [
+        '转折：but、yet、however、instead，前后语义相反，选项常考反义词',
+        '因果：because、so、therefore、as a result，先判断谁因谁果',
+        '并列与递进：and、besides、moreover，语义同向，选近义词即可',
+        '让步：although、even if、while，主句才是重点',
+        '举例：for example、such as，例子服务前面的观点，不选新信息'
+      ],
+      table: { head: ['信号词', '关系', '解题动作'], rows: [
+        ['however / yet', '转折', '找前一句的反义表达'],
+        ['therefore / thus', '因果', '确认前因后果的方向'],
+        ['besides / moreover', '递进', '选同向、程度更深的词']
+      ] },
+      links: [
+        { label: '国家中小学智慧教育平台 · 高中英语', url: SITE.smartedu },
+        { label: 'B站 · 完形填空技巧', url: bili('完形填空') }
+      ]
+    },
+    {
+      userId: 1003, title: '力学三大模型对照：滑块、传送带、连接体', subject: '物理', grade: '高三', topic: '力学', type: '讲义', price: 600,
+      desc: '三类模型的受力特征、临界条件与常见设问，配 9 道典型题', cover: 'para', url: '',
+      body: [
+        '力学大题翻来覆去就三个模型：滑块在板上、物块在传送带上、几个物体用绳或杆连着。模型认出来，方程就写好一半。',
+        '每个模型的题眼都是「临界」两个字：滑块与板刚要相对滑动、物块速度与传送带相同、绳子刚要松弛。找到临界点，剩下的就是分段列式。'
+      ],
+      points: [
+        '滑块木板：先判断是否共速，共速前分别列牛顿第二定律，共速后看能否一起运动',
+        '传送带：先比物块初速与带速，再算加速度，注意摩擦力方向随相对运动反向而改变',
+        '连接体：先用整体法求加速度，再用隔离法求内力，两步顺序不能反',
+        '临界条件写成等式：f=μN 取最大静摩擦，N=0 表示刚要脱离',
+        '每段运动都画 v-t 图，面积就是位移，能避免分段算错'
+      ],
+      table: { head: ['模型', '题眼', '第一步'], rows: [
+        ['滑块木板', '是否共速', '分别受力，求各自加速度'],
+        ['传送带', '相对滑动方向', '比较物块与带的速度'],
+        ['连接体', '内力还是外力', '整体求 a，隔离求 T']
+      ] },
+      links: [
+        { label: 'PhET · 力与运动模拟', url: 'https://phet.colorado.edu/zh_CN/simulations/forces-and-motion-basics' },
+        { label: '国家中小学智慧教育平台 · 高中物理', url: SITE.smartedu }
+      ]
+    },
+    {
+      userId: 1004, title: '有机推断断链顺序：从分子式到结构简式', subject: '化学', grade: '高二', topic: '有机推断', type: '讲义', price: 520,
+      desc: '按官能团反应特征倒推，含 5 条常见推断链与同分异构体计数方法', cover: 'circle', url: '',
+      body: [
+        '有机推断的关键不是记反应，而是排顺序：先由分子式算不饱和度，再由反应条件定位官能团，最后拼碳骨架。',
+        '同分异构体最容易断链。写之前先定碳链异构，再定位置异构，最后定官能团异构，按这个顺序写不会漏。'
+      ],
+      points: [
+        '第一步 算不饱和度：Ω=(2C+2-H)/2，一个双键或一个环各占 1',
+        '第二步 看条件定官能团：NaOH/醇加热是卤代烃消去，溴水褪色是碳碳双键',
+        '第三步 拼骨架：先写最长碳链，再挂取代基，从两端编号取小',
+        '第四步 检查：每个碳必须满足四价，氧不计入碳链',
+        '同分异构体按碳链、位置、官能团三类依次穷举，写完回头数一遍'
+      ],
+      table: { head: ['条件', '反应类型', '推断结论'], rows: [
+        ['NaOH 水溶液加热', '水解', '含卤素或酯基'],
+        ['浓硫酸加热', '消去或酯化', '含羟基或羧基'],
+        ['银氨溶液', '银镜反应', '含醛基']
+      ] },
+      links: [
+        { label: '国家中小学智慧教育平台 · 高中化学', url: SITE.smartedu },
+        { label: '人民教育出版社 · 化学教材资源', url: SITE.pep }
+      ]
+    },
+    {
+      userId: 1005, title: '文言实词 120 组速查（按义项分组）', subject: '语文', grade: '高三', topic: '文言文', type: '题单', price: 360,
+      desc: '一词多义按本义到引申义排列，配 30 句课内例句', cover: 'wave', url: '',
+      body: [
+        '文言实词不要按拼音背，要按义项背。一个词的几个意思往往是从本义一步步引申出来的，串起来记才不混。',
+        '这份表把 120 个高频词按「本义—引申义—假借义」排好，每个义项配一句课内原句，考场上先想本义再推语境。'
+      ],
+      points: [
+        '一词多义先抓本义：如「兵」本义是兵器，引申为士兵、军队、战争',
+        '词类活用看位置：名词放在动词前多半作状语，形容词带宾语多半使动或意动',
+        '古今异义按双音词拆开理解，如「妻子」是妻子和儿女',
+        '通假字先看音，再看上下文是否讲不通',
+        '翻译题踩点给分：关键实词、虚词、句式各占一处，逐字落实'
+      ],
+      table: { head: ['词', '本义', '常考引申'], rows: [
+        ['兵', '兵器', '士兵、军队、战争'],
+        ['走', '跑', '逃跑、奔向'],
+        ['去', '离开', '距离、除掉']
+      ] },
+      links: [
+        { label: '国家中小学智慧教育平台 · 高中语文', url: SITE.smartedu },
+        { label: '人民教育出版社 · 语文教材', url: SITE.pep }
+      ]
+    },
+    {
+      userId: 1006, title: '遗传概率棋盘法：两对性状 20 分钟练熟', subject: '生物', grade: '高一', topic: '遗传规律', type: '讲义', price: 450,
+      desc: '拆分相乘为主、棋盘法验算，含 9:3:3:1 的四种变形', cover: 'circle', url: '',
+      body: [
+        '两对相对性状别急着画 16 格。先把两对拆成两个一对，分别算概率再相乘，速度能快三倍；棋盘法留着验算。',
+        '9:3:3:1 的变形题，先看哪种表现型少了，少的那个往往对应致死或基因互作，倒推比正推快。'
+      ],
+      points: [
+        '拆分相乘：P(A_B_)=P(A_)×P(B_)，两个独立事件直接相乘',
+        '棋盘法只用于验证或题目明确要求写配子时',
+        '「至少一个」用 1 减去「全不」的概率',
+        '致死题先算存活个体，再在存活范围内重新算比例',
+        '写答案三件套：基因型、表现型、概率，缺一项判卷都可能扣分'
+      ],
+      table: { head: ['子代比例', '可能原因', '验证方法'], rows: [
+        ['9:3:3:1', '自由组合正常', '双杂合自交'],
+        ['6:3:2:1', '一对显性纯合致死', '数存活个体'],
+        ['9:7', '互补作用', '看双显性才表现']
+      ] },
+      links: [
+        { label: '国家中小学智慧教育平台 · 高中生物', url: SITE.smartedu },
+        { label: 'PhET · 自然选择模拟', url: 'https://phet.colorado.edu/zh_CN/simulations/natural-selection' }
+      ]
+    },
+    {
+      userId: 1007, title: '中考几何辅助线口诀（圆与四边形）', subject: '数学', grade: '初三', topic: '几何证明', type: '讲义', price: 300,
+      desc: '六句口诀对应六类辅助线，每类配 3 道中考真题', cover: 'circle', url: '',
+      body: [
+        '几何第二问卡住，多半是没想起该添哪条线。辅助线不是灵感，是条件反射：看到中点想中位线，看到角平分线想翻折。',
+        '六句口诀覆盖圆与四边形九成题型，先背口诀，再用真题把口诀和图形对上。'
+      ],
+      points: [
+        '见中点，想中位线；见中线，想倍长',
+        '见角平分线，向两边作垂线或翻折',
+        '见切线，连半径得垂直',
+        '见直径，连圆周角得直角',
+        '见等腰，作底边高；见梯形，作高或平移一腰'
+      ],
+      table: { head: ['已知', '辅助线', '用途'], rows: [
+        ['圆外一点引两条切线', '连圆心与切点', '得两个全等直角三角形'],
+        ['弦的中点', '连圆心与中点', '得垂直于弦'],
+        ['梯形一腰中点', '延长两腰或作中位线', '转化面积与平行']
+      ] },
+      links: [
+        { label: '国家中小学智慧教育平台 · 初中数学', url: SITE.smartedu },
+        { label: '人民教育出版社 · 初中数学教材', url: SITE.pep }
+      ]
+    },
+    {
+      userId: 1008, title: '时态与从句一张图（免费速查）', subject: '英语', grade: '初二', topic: '语法', type: '网站', price: 0,
+      desc: '八大时态时间轴 + 三大从句连接词，打印贴墙上', cover: 'wave', url: '',
+      body: [
+        '时态只看两件事：动作发生在什么时候、是点还是段。把八个时态画在一条时间轴上，比背表格直观。',
+        '从句先找主句的谓语，再看从句缺什么成分：缺主语用 who/which，缺状语用 when/where/why。'
+      ],
+      points: [
+        '一般现在时表习惯，常配 every day、usually',
+        '现在完成时强调对现在的影响，常配 already、yet、since',
+        '过去完成时是「过去的过去」，必须有另一个过去时间作参照',
+        '定语从句缺成分用关系代词，不缺成分用关系副词',
+        '宾语从句注意陈述语序，疑问句要还原成主语在前'
+      ],
+      table: { head: ['时态', '时间轴位置', '标志词'], rows: [
+        ['一般过去', '过去某点', 'yesterday、last week'],
+        ['现在完成', '过去到现在', 'since、so far'],
+        ['过去进行', '过去某段', 'at 8 last night']
+      ] },
+      links: [
+        { label: '国家中小学智慧教育平台 · 初中英语', url: SITE.smartedu },
+        { label: '中国大学MOOC · 英语语法基础', url: SITE.mooc }
+      ]
     }
   ].forEach(card => {
     resources.push({ id: resSeq++, downloads: 3 + (resSeq % 17), starredBy: [], url: '', ...card });
@@ -3328,7 +3747,12 @@ function ensureDemo(db) {
   demo.resources.forEach(r => { r.v = 2; });
   /* 演示资源每次启动都对一遍：v2 之前的老资源（只有标题和一句话，没有正文/配图）直接清掉重来 */
   const oldStars = new Map((db.resources || []).filter(r => r.id >= 5001 && r.id <= 5099).map(r => [r.id, r.starredBy || []]));
-  db.resources = (db.resources || []).filter(r => !(r.id >= 5001 && r.id <= 5099) && Number(r.v) >= 2);
+  /* 只替换官方演示资源（id 5001–5099）；用户自己发布/上传的资源无论有没有版本号都一律保留 */
+  db.resources = (db.resources || []).filter(r => {
+    if (r.id >= 5001 && r.id <= 5099) return false;
+    if (r.v === undefined || r.v === null) return true;
+    return Number(r.v) >= 2;
+  });
   demo.resources.forEach(r => { const keep = oldStars.get(r.id); if (keep && keep.length) r.starredBy = keep; });
   db.resources.unshift(...demo.resources);
   if ((db.demoVersion || 0) >= DEMO_VERSION) return db;
@@ -3373,7 +3797,7 @@ const state = {
   view: 'home',
   me: null,
   activeConv: null,
-  filter: { subject: '', grade: '', city: '', maxPrice: '' },
+  filter: { subject: '', grade: '', city: '', maxPrice: '', role: '' },
   theme: 'sun',
   dialog: null,
   commentDraft: {},
@@ -3403,6 +3827,7 @@ const THEMES = {
   green:  { name: '清新绿',   c: ['#A8C66C', '#5E8442'] },
   blue:   { name: '银雾蓝',   c: ['#7F9AB6', '#3D5C7D'] },
   sakura: { name: '樱花白',   c: ['#FFB7C9', '#C24A69'] },
+  liquid: { name: '液态玻璃', c: ['#8FD0FF', '#0A6DDE'] },
   dark:   { name: '夜间',     c: ['#4A7D67', '#7CBF9E'] }
 };
 function applyTheme(t) {
@@ -3521,16 +3946,26 @@ async function doLogout() {
 function getMatches() {
   const f = state.filter;
   const myRole = state.me.role;
-  /* peer = true 时找同身份伙伴；否则找对家（老师找学生 / 学生找老师） */
-  const wantRole = state.peer ? myRole : (myRole === 'teacher' ? 'student' : 'teacher');
-  let list = DB.users.filter(u => u.role === wantRole && u.id !== state.me.id &&
-    (state.me.role === 'admin' || u.role !== 'teacher' || !u.verifyStatus || u.verifyStatus === 'approved'));
+  const peer = !!state.peer;
+  let list;
+  if (myRole === 'admin') {
+    /* 管理员看全部用户，可按身份筛，不受审核状态限制 */
+    const want = f.role || '';
+    list = DB.users.filter(u => u.id !== state.me.id && (!want || u.role === want));
+  } else {
+    /* peer = true 时找同身份伙伴；否则找对家（老师找学生 / 学生找老师） */
+    const wantRole = peer ? myRole : (myRole === 'teacher' ? 'student' : 'teacher');
+    list = DB.users.filter(u => u.role === wantRole && u.id !== state.me.id &&
+      (u.role !== 'teacher' || !u.verifyStatus || u.verifyStatus === 'approved'));
+  }
   if (f.subject) list = list.filter(u => (u.subjects || '').includes(f.subject));
   if (f.grade) list = list.filter(u => (u.grade || '').includes(f.grade));
   if (f.city) list = list.filter(u => f.city === '线上' ? (u.teachingMode || u.city || '').includes('线上') : (u.city || '').includes(f.city));
-  if (f.maxPrice && wantRole === 'teacher') list = list.filter(u => Number(u.price || 0) <= Number(f.maxPrice));
-  if (myRole === "student" && !state.peer && extra.preferSlots) list = list.filter(u => matchingSlots(u.id).length);
-  const score = u => myRole === "student" && !state.peer ? (topicMatches(u, extra.topic) ? 100 : 0) + (matchingSlots(u.id).length ? 10 : 0) : 0;
+  if (f.maxPrice && (myRole === 'admin' ? f.role === 'teacher' : !peer && myRole === 'student')) {
+    list = list.filter(u => Number(u.price || 0) <= Number(f.maxPrice));
+  }
+  if (myRole === 'student' && !state.peer && extra.preferSlots) list = list.filter(u => matchingSlots(u.id).length);
+  const score = u => myRole === 'student' && !state.peer ? (topicMatches(u, extra.topic) ? 100 : 0) + (matchingSlots(u.id).length ? 10 : 0) : 0;
   return list.map(u => ({ user: u, score: score(u) })).sort((a, b) => b.score - a.score || (b.user.rating || 0) - (a.user.rating || 0)).map(row => row.user);
 }
 
@@ -3633,12 +4068,13 @@ function renderSidebar() {
     ['home',  'i-home',  '首页'],
     ...(me.role === 'admin' ? [['admin', 'i-shield', '管理']] : []),
     ['match', 'i-spark', '找人'],
-    ['courses', 'i-clock', '课程'],
+    ...(me.role === 'admin' ? [] : [['courses', 'i-clock', '课程']]),
     ...(me.role === 'teacher' ? [['plan', 'i-spark', '备课']] : []),
     ['resources', 'i-book', '资源'],
     ['plaza', 'i-plaza', '广场'],
     ['friends', 'i-users', '朋友'],
     ['chat',  'i-chat',  '消息'],
+    ...(me.role === 'admin' ? [] : [['topup', 'i-wallet', '充值']]),
     ['mine',  'i-user',  '我的']
   ];
   return `
@@ -3678,11 +4114,12 @@ function renderView() {
     case 'friends': return renderFriends();
     case 'chat':  return renderChat();
     case 'mine':  return renderMine();
-    case 'courses': return renderCourses();
+    case 'courses': return state.me.role === 'admin' ? renderAdmin() : renderCourses();
     case 'resources': return renderResources();
     case 'plan': return renderPlan();
     case 'admin': return renderAdmin();
     case 'wallet': return renderWallet();
+    case 'topup': return renderTopup();
     default:      return renderHome();
   }
 }
@@ -3696,7 +4133,7 @@ function renderHome() {
   const greet = hour < 6 ? '夜深了' : hour < 12 ? '早上好' : hour < 14 ? '中午好' : hour < 19 ? '下午好' : '晚上好';
   const todayChecked = checkedToday(me);
   const unread = unreadCount();
-  const peerCount = DB.users.filter(u => u.role === (isTeacher ? 'student' : 'teacher')).length;
+  const peerCount = isAdmin ? DB.users.length : DB.users.filter(u => u.role === (isTeacher ? 'student' : 'teacher')).length;
   const pendingVerify = DB.users.filter(u => u.role === 'teacher' && u.verifyStatus === 'pending').length;
 
   return `
@@ -3707,14 +4144,14 @@ function renderHome() {
     </div>
   </div>
   <div class="scroll">
-    ${isTeacher && me.verifyStatus !== 'approved' ? `
+    ${isTeacher && (me.verifyStatus === 'pending' || me.verifyStatus === 'rejected') ? `
     <section class="card verify-banner">
       <svg class="ic"><use href="#i-shield"/></svg>
       <div>
         <b>${me.verifyStatus === 'rejected' ? '资料没通过审核' : '资料还在审核'}</b>
         <p>${me.verifyStatus === 'rejected'
-          ? '管理员的原因：' + esc(me.verifyNote || '证件照片看不清或学历信息对不上') + '。改好后重新提交证件照片。'
-          : '管理员看过你的学历和证件照片后，你才会出现在学生看到的老师列表里。这期间课表和消息都能正常用。'}</p>
+          ? '管理员的原因：' + esc(me.verifyNote || '证件照片看不清或学历信息对不上') + '。改好后在「编辑资料」里重新提交证件照片。'
+          : '管理员看过你的学历和证件照片、点通过之后，你才会出现在学生看到的老师列表里，也才能聊天、排课和收款。这期间只能浏览首页和资源。'}</p>
       </div>
     </section>` : ''}
     ${isAdmin ? `
@@ -3737,7 +4174,7 @@ function renderHome() {
         <span class="stat-value">${unread}<span class="stat-unit">条</span></span>
       </div>
       <div class="stat">
-        <span class="stat-label">平台${isTeacher ? '学员' : '老师'}</span>
+        <span class="stat-label">${isAdmin ? '平台用户' : '平台' + (isTeacher ? '学员' : '老师')}</span>
         <span class="stat-value">${peerCount}<span class="stat-unit">位</span></span>
       </div>
       <div class="stat">
@@ -3756,7 +4193,7 @@ function renderHome() {
       <div class="quick-row">
         ${isAdmin ? `
           <button class="quick-act" data-nav="admin">审核老师</button>
-          <button class="quick-act" data-nav="match">看老师</button>
+          <button class="quick-act" data-nav="match">找用户</button>
           <button class="quick-act" data-nav="resources">资源库</button>
           <button class="quick-act" data-nav="plaza">广场</button>` : isTeacher ? `
           <button class="quick-act" data-nav="plan">备课笔记</button>
@@ -3775,26 +4212,29 @@ function renderHome() {
 /* ---------- 匹配 ---------- */
 function renderMatch() {
   const f = state.filter;
+  const isAdmin = state.me.role === 'admin';
   const isTeacher = state.me.role === 'teacher';
   const peer = !!state.peer;
   const list = getMatches();
   const crossLabel = isTeacher ? '找学生' : '找老师';
   const peerLabel = '找伙伴';
-  const title = peer ? peerLabel : crossLabel;
-  const unit = peer ? (isTeacher ? '位老师同行' : '位同学') : (isTeacher ? '位学员' : '位老师');
+  const title = isAdmin ? '找人' : (peer ? peerLabel : crossLabel);
+  const unit = isAdmin ? '位用户' : peer ? (isTeacher ? '位老师同行' : '位同学') : (isTeacher ? '位学员' : '位老师');
   const SUBJECTS = ['数学', '英语', '物理', '化学', '语文', '生物'];
   const GRADES = ['初一', '初二', '初三', '高一', '高二', '高三'];
   const CITIES = ['哈尔滨', '北京', '上海', '深圳', '线上'];
-  /* 价格筛选只在「学生找老师」时出现：找伙伴、老师找学生都不涉及买课 */
-  const showPrice = !peer && !isTeacher;
+  /* 价格筛选只在「学生找老师」或「管理员筛老师」时出现 */
+  const showPrice = isAdmin ? f.role === 'teacher' : (!peer && !isTeacher);
 
   return `
   <div class="topbar">
     <div>
       <h1>${title}</h1>
-      <div class="sub">${peer
-        ? `共 ${list.length} ${unit}，和同路人交流经验、互通资源`
-        : `共 ${list.length} ${unit}符合条件`}</div>
+      <div class="sub">${isAdmin
+        ? `共 ${list.length} ${unit}，老师、学生都能直接联系`
+        : peer
+          ? `共 ${list.length} ${unit}，和同路人交流经验、互通资源`
+          : `共 ${list.length} ${unit}符合条件`}</div>
     </div>
     <div class="topbar-spacer"></div>
     <button class="btn" data-act="reset-filter">
@@ -3803,8 +4243,20 @@ function renderMatch() {
     </button>
   </div>
   <div class="scroll">
+    ${state.me.role === 'teacher' && state.me.verifyStatus && state.me.verifyStatus !== 'approved'
+      ? `<div class="card enter" style="padding:13px 16px;margin-bottom:12px;font-size:12.5px;color:var(--ink2);line-height:1.7">
+           <b style="color:var(--ink)">资料还在审核中</b>：通过后才能加好友、联系学生；现在可以先看看有哪些学员在找老师。
+         </div>` : ''}
     ${matchTools()}
     <div class="filter-bar enter">
+      ${isAdmin ? `<div class="field">
+        <label>身份</label>
+        <select class="input" data-filter="role">
+          <option value="" ${!f.role ? 'selected' : ''}>全部身份</option>
+          <option value="teacher" ${f.role === 'teacher' ? 'selected' : ''}>老师</option>
+          <option value="student" ${f.role === 'student' ? 'selected' : ''}>学生</option>
+        </select>
+      </div>` : ''}
       <div class="field">
         <label>科目</label>
         <select class="input" data-filter="subject">
@@ -3841,9 +4293,25 @@ function renderMatch() {
         <p>${matchEmpty()}</p>
       </div>` : `
       <div class="grid g3 stagger">
-        ${list.map(t => t.role === 'student' ? renderStudentCard(t, peer) : renderTeacherCard(t, peer)).join('')}
+        ${list.map(t => t.role === 'student' ? renderStudentCard(t, peer) : t.role === 'admin' ? renderAdminCard(t) : renderTeacherCard(t, peer)).join('')}
       </div>`}
   </div>`;
+}
+
+/* ---------- 卡片上的联系按钮：跨身份必须先加好友，否则后端会直接拒 ---------- */
+function contactButton(u, label) {
+  const me = state.me;
+  const isFriend = (me.friends || []).map(Number).includes(Number(u.id));
+  const meAdmin = me.role === 'admin';
+  const cross = !meAdmin && u.role !== 'admin' && (u.role === 'teacher') !== (me.role === 'teacher');
+  if (isFriend || meAdmin || !cross) {
+    return `<button class="btn btn-sm btn-primary" data-chat="${u.id}">${label}</button>`;
+  }
+  const pending = (DB.friendRequests || []).some(r => r.fromId === me.id && r.toId === u.id && r.status === 'pending');
+  if (pending) return `<button class="btn btn-sm" disabled>已申请，等对方通过</button>`;
+  const locked = u.role === 'teacher' && u.verifyStatus && u.verifyStatus !== 'approved';
+  if (locked) return `<button class="btn btn-sm" disabled>资料待审核</button>`;
+  return `<button class="btn btn-sm btn-primary" data-tutor="run" data-action="friend-request" data-id="${u.id}">加好友后聊（200 代币）</button>`;
 }
 
 /* ---------- 学员卡（老师视角 / 学生找伙伴） ---------- */
@@ -3876,7 +4344,7 @@ function renderStudentCard(s, peer) {
     </div>
     <div class="tcard-actions">
       <button class="btn btn-sm" data-teacher="${s.id}">查看需求</button>
-      <button class="btn btn-sm btn-primary" data-chat="${s.id}">${peer ? '打个招呼' : '联系学员'}</button>
+      ${contactButton(s, peer ? '打个招呼' : '联系学员')}
     </div>
   </div>`;
 }
@@ -3905,12 +4373,33 @@ function renderTeacherCard(t, peer) {
       ${esc(t.intro || '这位老师还没有填写介绍。')}
     </div>
     <div class="tcard-price">
-      <b>${t.price || '—'}</b><span>元 / 小时 · 约 ${(t.price || 0) * 10} 代币</span>
+      <b>${t.price || '—'}</b><span>元 / 小时 · 线下交易</span>
     </div>
     ${peer ? "" : teacherTools(t, true)}
     <div class="tcard-actions">
       <button class="btn btn-sm" data-teacher="${t.id}">查看详情</button>
-      <button class="btn btn-sm btn-primary" data-chat="${t.id}">${peer ? '交流一下' : '发消息'}</button>
+      ${contactButton(t, peer ? '交流一下' : '发消息')}
+    </div>
+  </div>`;
+}
+
+/* ---------- 管理员卡（管理员视角下看另一个管理员） ---------- */
+function renderAdminCard(a) {
+  return `
+  <div class="tcard">
+    <div class="tcard-top">
+      <div class="avatar" style="background:linear-gradient(145deg,${(a.avatarColor || '#0A6DDE')}cc,${a.avatarColor || '#0A6DDE'})">${esc(initial(a.name))}</div>
+      <div style="flex:1;min-width:0">
+        <div class="tcard-name">
+          <span>${esc(a.name)}</span>
+          <span class="role-badge role-admin">管理员</span>
+        </div>
+        <div class="tcard-meta">@${esc(a.username || '')} · 平台管理</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--ink2);line-height:1.6">平台管理员，负责审核、代币与内容管理。</div>
+    <div class="tcard-actions">
+      <button class="btn btn-sm btn-primary" data-chat="${a.id}">发消息</button>
     </div>
   </div>`;
 }
@@ -3922,6 +4411,13 @@ function subjectList(u) {
 
 function friendCard(u, isFriend) {
   const teacher = u.role === 'teacher';
+  const meAdmin = state.me.role === 'admin';
+  /* 学生和老师之间加好友要 200 代币；老师之间、学生之间免费；管理员免一切 */
+  const cross = teacher !== (state.me.role === 'teacher') && state.me.role !== 'admin' && u.role !== 'admin';
+  /* 老师没过审核只能看，加好友、聊天都不开 */
+  const meLocked = state.me.role === 'teacher' && (state.me.verifyStatus === 'pending' || state.me.verifyStatus === 'rejected');
+  /* 对方老师还没过审：除了管理员，别人不能加好友、不能私聊 */
+  const peerLocked = !meAdmin && teacher && !!u.verifyStatus && u.verifyStatus !== 'approved';
   const sameCity = u.city && u.city === state.me.city;
   const requests = DB.friendRequests || [];
   const incoming = requests.find(r => r.fromId === u.id && r.toId === state.me.id && r.status === 'pending');
@@ -3933,18 +4429,22 @@ function friendCard(u, isFriend) {
       <div class="fcard-body">
         <div class="fcard-name">
           <span>${esc(u.name)}</span>
-          <span class="role-badge ${teacher ? 'role-teacher' : 'role-student'}">${teacher ? '老师' : '学生'}</span>
+          <span class="role-badge ${teacher ? 'role-teacher' : u.role === 'admin' ? 'role-admin' : 'role-student'}">${teacher ? '老师' : u.role === 'admin' ? '管理员' : '学生'}</span>
           ${sameCity ? '<span class="tag tag-soft">同城</span>' : ''}
           ${verifyChip(u)}
         </div>
         <div class="fcard-account">@${esc(u.username || '未设账号')}${u.city ? ' · ' + esc(u.city) : ''}${teacher
           ? (subjectList(u).length ? ' · ' + esc(subjectList(u).join(' ')) : '')
           : (u.grade ? ' · ' + esc(u.grade) : '')}</div>
-        <div class="fcard-intro">${esc(u.intro || (teacher ? '这位老师还没有填写介绍。' : '这位同学还没有填写需求说明。'))}</div>
+        <div class="fcard-intro">${esc(u.intro || (teacher ? '这位老师还没有填写介绍。' : u.role === 'admin' ? '平台管理员。' : '这位学生还没有填写需求说明。'))}</div>
       </div>
     </div>
     <div class="fcard-actions">
-      ${isFriend
+      ${meLocked
+        ? `<span class="tag tag-warn">资料审核中，通过后才能加好友</span>`
+        : peerLocked
+        ? `<span class="tag tag-warn">对方资料待审核，暂不能加好友</span>`
+        : isFriend
         ? `<button class="btn btn-sm btn-primary" data-chat="${u.id}">发消息</button>
            <select class="input" data-group-set="${u.id}" style="width:118px;height:32px;padding:0 8px;font-size:12px" aria-label="设置分组">
              <option value="">未分组</option>
@@ -3956,9 +4456,12 @@ function friendCard(u, isFriend) {
              <button class="btn btn-sm" data-tutor="run" data-action="friend-reject" data-id="${incoming.id}">忽略</button>`
           : outgoing
             ? `<button class="btn btn-sm" disabled>已申请，等对方处理</button>
-               <button class="btn btn-sm" data-chat="${u.id}">发消息（限 3 条）</button>`
-            : `<button class="btn btn-sm btn-primary" data-tutor="run" data-action="friend-request" data-id="${u.id}">申请加好友</button>
-               <button class="btn btn-sm" data-chat="${u.id}">发消息（限 3 条）</button>`}
+               ${cross ? '' : `<button class="btn btn-sm" data-chat="${u.id}">发消息（限 3 条）</button>`}`
+            : meAdmin
+              ? `<button class="btn btn-sm btn-primary" data-tutor="run" data-action="friend-request" data-id="${u.id}">加好友</button>
+                 <button class="btn btn-sm" data-chat="${u.id}">发消息</button>`
+              : `<button class="btn btn-sm btn-primary" data-tutor="run" data-action="friend-request" data-id="${u.id}">申请加好友${cross ? '（200 代币）' : ''}</button>
+                 ${cross ? '' : `<button class="btn btn-sm" data-chat="${u.id}">发消息（限 3 条）</button>`}`}
     </div>
   </div>`;
 }
@@ -3966,6 +4469,7 @@ function friendCard(u, isFriend) {
 function renderFriends() {
   const me = state.me;
   const isTeacher = me.role === 'teacher';
+  const isAdmin = me.role === 'admin';
   const friendIds = new Set((me.friends || []).map(Number).filter(id => id !== Number(me.id)));
   const friends = [...friendIds].map(id => DB.users.find(u => u.id === id)).filter(Boolean);
   const groupOf = me.groupOf || {};
@@ -3978,20 +4482,28 @@ function renderFriends() {
   const query = q.toLowerCase();
   const found = q ? DB.users.filter(u => u.id !== me.id &&
     (String(u.username || '').toLowerCase().includes(query) || String(u.name || '').toLowerCase().includes(query))) : [];
-  const tab = extra.friendTab || 'same';
+  const tab = (() => {
+    const t = extra.friendTab || '';
+    if (isAdmin) return t === 'teacher' || t === 'student' ? t : 'all';
+    return t === 'all' ? 'all' : 'same';
+  })();
   const mine = subjectList(me);
   const score = u => (u.city && u.city === me.city ? 3 : 0) +
     (subjectList(u).some(s => mine.includes(s)) ? 2 : 0) + (u.rating ? 1 : 0);
   const pool = DB.users
     .filter(u => u.id !== me.id && !friendIds.has(u.id) &&
-      !incoming.some(r => r.fromId === u.id) && (tab === 'all' || u.role === me.role))
+      !incoming.some(r => r.fromId === u.id) &&
+      (isAdmin || u.role !== 'teacher' || !u.verifyStatus || u.verifyStatus === 'approved') &&
+      (isAdmin ? (tab === 'all' || u.role === tab) : (tab === 'all' || u.role === me.role)))
     .sort((a, b) => score(b) - score(a) || String(a.name).localeCompare(String(b.name), 'zh'));
 
   return `
   <div class="topbar">
     <div>
       <h1>朋友</h1>
-      <div class="sub">${friends.length} 位好友 · 同身份聊经验，跨身份聊课程</div>
+      <div class="sub">${isAdmin
+        ? `${friends.length} 位好友 · 可以直接给任何人发消息，不需要好友验证`
+        : `${friends.length} 位好友 · 同身份聊经验，跨身份聊课程`}</div>
     </div>
   </div>
   <div class="scroll">
@@ -4025,7 +4537,7 @@ function renderFriends() {
             <button class="gchip-x" data-tutor="run" data-action="friend-group-del" data-id="${g.id}" title="删除这个分组" aria-label="删除分组">×</button>
           </span>`).join('')}
         <form class="group-add" data-feature-form="friend-group-add">
-          <input class="input" name="name" maxlength="20" placeholder="新分组名，如 同班同学" aria-label="新分组名称">
+          <input class="input" name="name" maxlength="20" placeholder="新分组名，如 重点学员" aria-label="新分组名称">
           <button class="btn btn-sm" type="submit">建组</button>
         </form>
       </div>
@@ -4033,15 +4545,21 @@ function renderFriends() {
         ? `<div class="fcard-list">${visibleFriends.map(u => friendCard(u, true)).join('')}</div>`
         : emptyBox(extra.friendGroup && extra.friendGroup !== 'none' ? '这个分组里还没有人，用好友卡片上的下拉框把人放进来。' : '还没有好友。用上面的搜索框输账号加人，或从下面推荐里挑一个。')}
 
-      <div class="section-hd"><b>可能认识的人</b><span>${tab === 'same' ? (isTeacher ? '老师同行，交流教学心得' : '同学，互通进度与资料') : '全部用户'}</span></div>
+      <div class="section-hd"><b>${isAdmin ? '全部用户' : '可能认识的人'}</b><span>${isAdmin
+        ? '老师、学生都能直接联系'
+        : tab === 'same' ? (isTeacher ? '老师同行，交流教学心得' : '同学，互通进度与资料') : '全部用户'}</span></div>
       <div class="seg-wrap">
         <div class="seg">
-          <button class="${tab === 'same' ? 'on' : ''}" data-friend-tab="same">${isTeacher ? '老师同行' : '同学'}</button>
-          <button class="${tab === 'all' ? 'on' : ''}" data-friend-tab="all">全部</button>
+          ${isAdmin
+            ? `<button class="${tab === 'teacher' ? 'on' : ''}" data-friend-tab="teacher">老师</button>
+               <button class="${tab === 'student' ? 'on' : ''}" data-friend-tab="student">学生</button>
+               <button class="${tab === 'all' ? 'on' : ''}" data-friend-tab="all">全部</button>`
+            : `<button class="${tab === 'same' ? 'on' : ''}" data-friend-tab="same">${isTeacher ? '老师同行' : '同学'}</button>
+               <button class="${tab === 'all' ? 'on' : ''}" data-friend-tab="all">全部</button>`}
         </div>
       </div>
       ${pool.length ? `<div class="fcard-list">${pool.map(u => friendCard(u, false)).join('')}</div>`
-        : emptyBox('这一栏已经都加过了，可以切到「全部」看看。')}
+        : emptyBox(isAdmin ? '这个身份下没有其他用户了，切到「全部」看看。' : '这一栏已经都加过了，可以切到「全部」看看。')}
     `}
   </div>`;
 }
@@ -4067,6 +4585,20 @@ function renderAdmin() {
   const pending = teachers.filter(t => (t.verifyStatus || 'pending') !== 'approved');
   const resources = [...DB.resources].sort((a, b) => b.createdAt - a.createdAt);
   const people = DB.users.filter(u => u.id !== me.id).sort((a, b) => String(a.role).localeCompare(String(b.role)) || a.id - b.id);
+
+  /* 管理员不充值，直接发币：可以发给自己，也可以发给任何人 */
+  const grantCard = `
+    <div class="card" style="padding:15px 17px;margin-bottom:12px">
+      <b style="font-size:13.5px">发代币</b>
+      <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.7">管理员不用充值。选一个人、填数量，直接加到他账户上；给自己发就在列表里选自己。</p>
+      <form data-feature-form="admin-grant" style="margin-top:10px;display:grid;grid-template-columns:1fr 200px;gap:10px">
+        <select class="input" name="target">
+          ${[...DB.users].sort((a, b) => a.id - b.id).map(u => `<option value="${u.id}"${u.id === me.id ? ' selected' : ''}>${esc(u.name)} · @${esc(u.username || '—')} · ${u.role === 'teacher' ? '老师' : u.role === 'admin' ? '管理员' : '学生'} · ${u.tokenBalance || 0} 币</option>`).join('')}
+        </select>
+        <input class="input" name="amount" type="number" min="1" step="1" placeholder="发多少代币" />
+        <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit">发出去</button></div>
+      </form>
+    </div>`;
 
   const reviewCard = t => {
     const img = credImage(t);
@@ -4112,6 +4644,7 @@ function renderAdmin() {
         <button class="${tab === 'review' ? 'on' : ''}" data-admin-tab="review">老师审核${pending.length ? '（' + pending.length + '）' : ''}</button>
         <button class="${tab === 'resources' ? 'on' : ''}" data-admin-tab="resources">资源管理</button>
         <button class="${tab === 'users' ? 'on' : ''}" data-admin-tab="users">账号管理</button>
+        <button class="${tab === 'cashier' ? 'on' : ''}" data-admin-tab="cashier">收款确认</button>
       </div>
     </div>
 
@@ -4139,7 +4672,7 @@ function renderAdmin() {
       </div>`;
     }).join('') || emptyBox('资源库是空的。') : ''}
 
-    ${tab === 'users' ? people.map(u => `
+    ${tab === 'users' ? grantCard + people.map(u => `
       <div class="card" style="padding:13px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:center">
         <div class="avatar sm" style="background:linear-gradient(145deg,${u.avatarColor}cc,${u.avatarColor})">${esc(initial(u.name))}</div>
         <div style="flex:1;min-width:0">
@@ -4150,12 +4683,27 @@ function renderAdmin() {
         </div>
         <button class="btn btn-sm" data-tutor="run" data-action="account-delete" data-id="${u.id}">删除账号</button>
       </div>`).join('') : ''}
+
+    ${tab === 'cashier' ? `
+      <div class="card" style="padding:14px 16px;margin-bottom:12px">
+        <b style="font-size:13.5px">收款确认台</b>
+        <p style="margin:6px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.75">
+          学生扫码付款后订单会出现在下面。核对支付宝账单里的备注订单号和金额，点「确认到账」，代币自动加到他的用户名上。<br />
+          1 元 = 100 代币；档位 1000 / 3000 / 5000 / 10000 / 20000 代币。最下面还能直接导入支付宝账单 CSV，批量自动对账加币。
+        </p>
+        <div class="feature-actions" style="margin-top:10px">
+          <a class="btn btn-sm" href="/admin-console" target="_blank" rel="noopener">新标签打开确认台</a>
+        </div>
+      </div>
+      <iframe class="pay-frame" src="/admin-console" title="收款确认台"></iframe>
+    ` : ''}
   </div>`;
 }
 
 /* ---------- 广场 ---------- */
 function renderPlaza() {
   const posts = [...DB.posts].sort((a, b) => b.createdAt - a.createdAt);
+  const locked = state.me.role === 'teacher' && (state.me.verifyStatus === 'pending' || state.me.verifyStatus === 'rejected');
   return `
   <div class="topbar">
     <div>
@@ -4163,10 +4711,11 @@ function renderPlaza() {
       <div class="sub">${posts.length} 条动态 · 老师与学生都在这里</div>
     </div>
     <div class="topbar-spacer"></div>
+    ${locked ? `<span class="tag tag-warn">资料审核中，通过后可发布</span>` : `
     <button class="btn btn-primary" data-act="new-post">
       <svg class="ic"><use href="#i-plus"/></svg>
       <span>发布动态</span>
-    </button>
+    </button>`}
   </div>
   <div class="scroll" style="max-width:900px;margin:0 auto;width:100%">
     ${posts.length === 0 ? `
@@ -4178,7 +4727,7 @@ function renderPlaza() {
 function renderPost(p) {
   const u = userById(p.userId);
   const liked = p.likes.includes(state.me.id);
-  const roleCls = u.role === 'teacher' ? 'role-teacher' : 'role-student';
+  const roleCls = u.role === 'teacher' ? 'role-teacher' : u.role === 'admin' ? 'role-admin' : 'role-student';
   const draft = state.commentDraft[p.id] || '';
   return `
   <div class="post enter">
@@ -4212,18 +4761,45 @@ function renderPost(p) {
           return `<div class="comment"><b>${esc(cu.name)}</b><span>${esc(c.content)}</span></div>`;
         }).join('')}
       </div>` : ''}
+    ${(state.me.role === 'teacher' && (state.me.verifyStatus === 'pending' || state.me.verifyStatus === 'rejected')) ? `
+    <div class="comment-box"><span style="font-size:12.5px;color:var(--ink3)">资料审核通过后才能评论。</span></div>` : `
     <div class="comment-box">
       <input class="input" placeholder="说点什么…" value="${esc(draft)}" data-comment-input="${p.id}" />
       <button class="btn btn-sm btn-primary" data-comment-send="${p.id}">发送</button>
-    </div>
+    </div>`}
   </div>`;
 }
 
 /* ---------- 聊天 ---------- */
 /* 快捷话术按「我的身份 × 对方身份」取，避免老师说出学生的话 */
 function quickReplies(other) {
-  const meTeacher = state.me.role === 'teacher';
+  const meRole = state.me.role;
+  const meTeacher = meRole === 'teacher';
   const otherTeacher = other.role === 'teacher';
+  if (meRole === 'admin') {
+    if (otherTeacher) {
+      return [
+        '老师您好，想跟您确认下这周的课时安排',
+        '您的资料还差一项，方便补一下吗',
+        '有学员在找这个科目，您接吗',
+        '课程或收款上有问题随时说'
+      ];
+    }
+    if (other.role === 'admin') {
+      return [
+        '这周的审核和账目对一下？',
+        '有用户反馈需要处理',
+        '资源库要不要再补一批',
+        '后台数据我看过了，没问题'
+      ];
+    }
+    return [
+      '你好，学习上有什么需要平台帮忙的',
+      '需求写清楚些，老师更容易找到你',
+      '对课程或老师有疑问可以直接说',
+      '代币余额或订单有问题吗'
+    ];
+  }
   if (meTeacher && !otherTeacher) {
     return [
       '同学你好，先说说你现在的情况？',
@@ -4257,6 +4833,14 @@ function quickReplies(other) {
 }
 
 function renderChat() {
+  const mine = state.me;
+  if (mine.role === 'teacher' && (mine.verifyStatus === 'pending' || mine.verifyStatus === 'rejected')) {
+    return `<div class="topbar"><div><h1>消息</h1><div class="sub">审核通过后才开放</div></div></div>
+    <div class="scroll"><div class="card empty">
+      <svg class="ic"><use href="#i-shield"/></svg>
+      <p>你的老师资料还在管理员审核中。审核通过之前只能浏览首页和资源，不能聊天、排课和收款。</p>
+    </div></div>`;
+  }
   const convs = getConversations();
   if (!state.activeConv && convs.length) state.activeConv = convs[0].otherId;
 
@@ -4264,13 +4848,16 @@ function renderChat() {
   const target = state.activeConv ? DB.users.find(u => u.id === state.activeConv) : null;
 
   if (!convs.length && !target) {
+    const meAdmin = state.me.role === 'admin';
     return `
-    <div class="topbar"><div><h1>消息</h1><div class="sub">还没有会话</div></div><div class="topbar-spacer"></div><div class="feature-actions"><button class="btn btn-sm btn-primary" data-nav="friends">找朋友</button></div></div>
+    <div class="topbar"><div><h1>消息</h1><div class="sub">还没有会话</div></div><div class="topbar-spacer"></div><div class="feature-actions"><button class="btn btn-sm btn-primary" data-nav="friends">${meAdmin ? '找用户' : '找朋友'}</button></div></div>
     <div class="scroll">
       <div class="card empty">
         <svg class="ic"><use href="#i-chat"/></svg>
-        <p>还没有聊天记录。同学、同行、老师、学员都在「朋友」里，搜账号加人就能开聊。</p>
-        <button class="btn btn-primary" data-nav="friends" style="margin-top:8px">去加好友</button>
+        <p>${meAdmin
+          ? '还没有聊天记录。老师、学生的会话都在这里，直接给对方发消息就行，不需要好友验证。'
+          : '还没有聊天记录。同学、同行、老师、学员都在「朋友」里，搜账号加人就能开聊。'}</p>
+        <button class="btn btn-primary" data-nav="friends" style="margin-top:8px">${meAdmin ? '找人' : '去加好友'}</button>
       </div>
     </div>`;
   }
@@ -4286,18 +4873,21 @@ function renderChat() {
   const isFriend = (state.me.friends || []).includes(other.id);
   const replied = DB.messages.some(m => m.senderId === other.id && m.receiverId === state.me.id);
   const sentCount = DB.messages.filter(m => m.senderId === state.me.id && m.receiverId === other.id).length;
-  /* -1 = 不受限；0/1/2/3 = 陌生人还能发几条 */
-  const left = isFriend || replied ? -1 : Math.max(0, 3 - sentCount);
+  /* 学生和老师之间不试用；管理员不管跟谁都不受限 */
+  const adminPair = state.me.role === 'admin' || other.role === 'admin';
+  const crossRole = !adminPair && (other.role === 'teacher') !== (state.me.role === 'teacher');
+  /* -1 = 不受限；0 = 发不了；1/2/3 = 同身份陌生人还能发几条 */
+  const left = adminPair || isFriend || replied ? -1 : crossRole ? 0 : Math.max(0, 3 - sentCount);
   const outPending = (DB.friendRequests || []).some(r => r.fromId === state.me.id && r.toId === other.id && r.status === 'pending');
   const isTeacher = state.me.role === 'teacher';
   const isPeerTeacher = other.role === 'teacher' && isTeacher;
-  const isPeerStudent = other.role === 'student' && !isTeacher;
+  const isPeerStudent = other.role === 'student' && state.me.role === 'student';
 
   return `
   <div class="topbar">
     <div><h1>消息</h1><div class="sub">${rows.length} 个会话</div></div>
     <div class="topbar-spacer"></div>
-    <div class="feature-actions"><button class="btn btn-sm btn-primary" data-nav="friends">找朋友</button></div>
+    <div class="feature-actions"><button class="btn btn-sm btn-primary" data-nav="friends">${state.me.role === 'admin' ? '找用户' : '找朋友'}</button></div>
   </div>
   <div class="chat-layout ${extra.chatOpen ? "chat-open" : ""}" style="flex:1;padding-bottom:16px">
     <div class="conv-list">
@@ -4329,10 +4919,12 @@ function renderChat() {
         <div style="flex:1;min-width:0">
           <div style="font-size:14px;font-weight:700">${esc(other.name)}</div>
           <div style="font-size:11.5px;color:var(--ink3)">
-            ${other.role === 'teacher' ? esc(other.subjects || '老师') + ' · ' + esc(other.city || '') : esc(other.grade || '学生') + ' · ' + (isPeerStudent ? '同学' : '学员')}
+            ${other.role === 'teacher' ? esc(other.subjects || '老师') + ' · ' + esc(other.city || '')
+              : other.role === 'admin' ? '管理员 · 平台'
+              : esc(other.grade || '学生') + ' · ' + (isPeerStudent && state.me.role !== 'admin' ? '同学' : '学生')}
           </div>
         </div>
-        <button class="btn btn-sm" data-teacher="${other.id}">${other.role === 'teacher' ? '查看资料' : '查看需求'}</button>
+        <button class="btn btn-sm" data-teacher="${other.id}">${other.role === 'teacher' || other.role === 'admin' ? '查看资料' : '查看需求'}</button>
       </div>
 
       ${chatPairBar(other)}
@@ -4340,21 +4932,25 @@ function renderChat() {
       ${left >= 0 ? `
         <div class="stranger-note">
           <svg class="ic" style="width:14px;height:14px"><use href="#i-shield"/></svg>
-          <span>${left > 0
-            ? `还不是好友，可以先发 ${left} 条；对方回复或同意好友后不再限制。`
-            : `3 条已经发完，等对方回复或同意好友后继续。`}</span>
-          <button class="btn btn-sm" data-tutor="run" data-action="friend-request" data-id="${other.id}" ${outPending ? 'disabled' : ''}>${outPending ? '已发申请' : '加好友'}</button>
+          <span>${crossRole
+            ? `和${other.role === 'teacher' ? '老师' : '同学'}聊天要先加好友，加好友 200 代币；对方同意后就能随便聊。`
+            : left > 0
+              ? `还不是好友，可以先发 ${left} 条；对方回复或同意好友后不再限制。`
+              : `3 条已经发完，等对方回复或同意好友后继续。`}</span>
+          <button class="btn btn-sm" data-tutor="run" data-action="friend-request" data-id="${other.id}" ${outPending ? 'disabled' : ''}>${outPending ? '已发申请' : (crossRole ? '申请加好友（200 代币）' : '加好友')}</button>
         </div>` : ''}
 
       <div class="chat-scroll" id="chatScroll">
         ${msgs.length === 0 ? `
           <div class="empty" style="padding:32px">
             <svg class="ic"><use href="#i-chat"/></svg>
-            <p>${isPeerTeacher
-              ? '和同行聊聊教学心得，互相推荐学生'
-              : isPeerStudent
-                ? '和同学互相取经，一起组队学习'
-                : `还没有消息，给${esc(other.name)}发第一条消息吧`}</p>
+            <p>${state.me.role === 'admin'
+              ? `还没有消息，直接给${esc(other.name)}发第一条吧`
+              : isPeerTeacher
+                ? '和同行聊聊教学心得，互相推荐学生'
+                : isPeerStudent
+                  ? '和同学互相取经，一起组队学习'
+                  : `还没有消息，给${esc(other.name)}发第一条消息吧`}</p>
           </div>` : msgs.map(m => renderMessage(m, other)).join('')}
       </div>
 
@@ -4363,7 +4959,7 @@ function renderChat() {
       </div>
 
       <div class="chat-input-bar">
-        <textarea class="input" id="chatInput" ${left === 0 ? 'disabled' : ''} placeholder="${left === 0 ? '等对方回复或同意好友后才能继续' : '输入消息，Enter 发送，Shift+Enter 换行…'}">${esc(state.chatDraft)}</textarea>
+        <textarea class="input" id="chatInput" ${left === 0 ? 'disabled' : ''} placeholder="${left === 0 ? (crossRole ? '先加好友才能和对方聊天' : '等对方回复或同意好友后才能继续') : '输入消息，Enter 发送，Shift+Enter 换行…'}">${esc(state.chatDraft)}</textarea>
         <button class="btn btn-primary" data-act="send-chat" aria-label="发送消息" ${left === 0 ? 'disabled' : ''}>
           <svg class="ic"><use href="#i-send"/></svg>
         </button>
@@ -4382,7 +4978,7 @@ function renderMessage(m, other) {  const mine = m.senderId === state.me.id;
           <span>分享了一份资源</span>
         </div>
         <b>${esc(m.resourceTitle || m.content)}</b>
-        <div class="feature-actions" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-tutor="dialog" data-kind="resource-preview" data-id="${m.resourceId}">查看详情</button></div>
+        ${(() => { const _r = (DB.resources || []).find(x => x.id === m.resourceId); const _lock = _r && (Number(_r.price) || 0) > 0 && _r.userId !== state.me.id && !(_r.buyers || []).includes(state.me.id) && state.me.role !== 'admin'; return _lock ? '<div class="feature-actions" style="margin-top:8px"><span style="font-size:12px;color:#a2622f;font-weight:700">付费资料，购买后才能看全文</span></div>' : '<div class="feature-actions" style="margin-top:8px"><button class="btn btn-sm btn-primary" data-tutor="dialog" data-kind="resource-preview" data-id="' + m.resourceId + '">查看详情</button></div>'; })()}
       </div>
     </div>`;
   }
@@ -4445,7 +5041,7 @@ function renderMine() {
       <div class="profile-info">
         <div class="profile-name">
           <span>${esc(me.name)}</span>
-          <span class="role-badge ${me.role === 'student' ? 'role-student' : 'role-teacher'}">${me.role === 'teacher' ? '老师' : me.role === 'admin' ? '管理员' : '学生'}</span>
+          <span class="role-badge ${me.role === 'student' ? 'role-student' : me.role === 'admin' ? 'role-admin' : 'role-teacher'}">${me.role === 'teacher' ? '老师' : me.role === 'admin' ? '管理员' : '学生'}</span>
         </div>
         <div class="profile-sub">${esc(me.city || '未设置城市')} · ${esc(me.subjects || '未设置科目')} ${me.grade ? '· ' + esc(me.grade) : ''}</div>
         <div class="profile-tags">
@@ -4486,14 +5082,7 @@ function renderMine() {
             </div>
             <span class="res-chev">›</span>
           </button>` : `
-          <button type="button" class="res-item res-item-btn" data-tutor="dialog" data-kind="resource-preview" data-id="${f.item.id}">
-            <div class="res-icon">📄</div>
-            <div style="flex:1;min-width:0;text-align:left">
-              <div style="font-size:12.5px;font-weight:600;line-height:1.45">${esc(f.item.title)}</div>
-              <div style="font-size:11px;color:var(--ink3);margin-top:2px">资源 · ${esc(f.item.subject || '')}</div>
-            </div>
-            <span class="res-chev">›</span>
-          </button>`).join('')}
+${(() => { const _it = f.item; const _lock = (Number(_it.price) || 0) > 0 && _it.userId !== state.me.id && !(_it.buyers || []).includes(state.me.id) && state.me.role !== 'admin'; const _inner = '<div class="res-icon">' + (_lock ? '🔒' : '📄') + '</div><div style="flex:1;min-width:0;text-align:left"><div style="font-size:12.5px;font-weight:600;line-height:1.45">' + esc(_it.title) + '</div><div style="font-size:11px;color:var(--ink3);margin-top:2px">' + (_lock ? '资源 · 付费资料，购买后查看' : '资源 · ' + esc(_it.subject || '')) + '</div></div>' + (_lock ? '' : '<span class="res-chev">›</span>'); return _lock ? '<div class="res-item" style="cursor:default;opacity:.85">' + _inner + '</div>' : '<button type="button" class="res-item res-item-btn" data-tutor="dialog" data-kind="resource-preview" data-id="' + _it.id + '">' + _inner + '</button>'; })()}`).join('')}
     </div>
 
     <div class="card enter" style="margin-top:14px">
@@ -4943,10 +5532,6 @@ function dialogTeacher(id) {
       <span class="stat-label">课时价</span>
       <span class="stat-value" style="font-size:21px">${t.price || '—'}<span class="stat-unit">元/时</span></span>
     </div>
-    <div class="stat" style="padding:12px 15px">
-      <span class="stat-label">约合代币</span>
-      <span class="stat-value" style="font-size:21px">${(t.price || 0) * 10}<span class="stat-unit">币/时</span></span>
-    </div>
   </div>
 
   <div class="grid g2" style="margin-bottom:12px">
@@ -4987,6 +5572,14 @@ function dialogProfile() {
   <div class="field"><label>科目（逗号分隔）</label><input class="input" id="pSubj" value="${esc(me.subjects || '')}" /></div>
   <div class="field"><label>年级（逗号分隔）</label><input class="input" id="pGrade" value="${esc(me.grade || '')}" /></div>
   ${me.role === 'teacher' ? `
+    <div class="grid g2" style="gap:0 12px">
+      <div class="field"><label>最高学历</label><input class="input" id="pEdu" value="${esc(me.education || '')}" placeholder="本科 / 硕士" /></div>
+      <div class="field"><label>毕业学校</label><input class="input" id="pSchool" value="${esc(me.school || '')}" placeholder="如 哈尔滨工程大学" /></div>
+    </div>
+    <div class="field"><label>专业</label><input class="input" id="pMajor" value="${esc(me.major || '')}" placeholder="如 软件工程" /></div>
+    <div class="field"><label>学生证 / 学历证明照片${credImage(me) ? '（已上传，要换就选新图）' : '（必填，PNG 或 JPG，1.5 MB 内）'}</label>
+      <input class="input" id="pCred" type="file" accept=".png,.jpg,.jpeg" /></div>
+    ${credImage(me) ? `<img src="${credImage(me)}" alt="已上传的证件照" style="max-width:190px;border-radius:10px;border:1px solid var(--line);margin:0 0 12px" />` : ''}
     <div class="grid g2" style="gap:0 12px">
       <div class="field"><label>课时价（元/时）</label><input class="input" id="pPrice" type="number" value="${me.price || 0}" /></div>
       <div class="field"><label>授课方式</label><input class="input" id="pMode" value="${esc(me.teachingMode || '线上')}" /></div>
@@ -5057,9 +5650,28 @@ function bindDialog() {
   const chat = mask.querySelector('[data-act="chat-this"]');
   if (chat) chat.onclick = () => { state.activeConv = Number(chat.dataset.tid); state.dialog = null; state.view = "chat"; extra.chatOpen = true; state.chatDraft = ""; render(); markRead(); };
   const profile = mask.querySelector('[data-act="submit-profile"]');
-  if (profile) profile.onclick = () => {
+  if (profile) profile.onclick = async () => {
     const fields = { name: "pName", city: "pCity", contact: "pContact", subjects: "pSubj", grade: "pGrade", price: "pPrice", teachingMode: "pMode", availability: "pAvail", intro: "pIntro", specialties: "pSpecialties", teachingPrompt: "pPrompt" };
     const patch = Object.fromEntries(Object.entries(fields).map(([key, el]) => [key, document.getElementById(el)?.value ?? state.me[key] ?? ""]));
+    if (state.me.role === 'teacher') {
+      patch.education = document.getElementById('pEdu')?.value ?? '';
+      patch.school = document.getElementById('pSchool')?.value ?? '';
+      patch.major = document.getElementById('pMajor')?.value ?? '';
+      const file = document.getElementById('pCred')?.files[0];
+      if (file) {
+        if (file.size > 1500000) return toast('照片超过 1.5 MB，压缩一下再传', 'err');
+        if (!/^image\/(png|jpeg)$/.test(file.type || '')) return toast('照片请用 PNG 或 JPG', 'err');
+        try {
+          const raw = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          patch.credential = { name: file.name, mime: file.type, content: String(raw).split(',')[1] };
+        } catch (error) { return toast('照片读取失败，换一张试试', 'err'); }
+      }
+    }
     update("profile", patch, "资料已保存", () => { state.dialog = null; });
   };
   const logout = mask.querySelector('[data-act="do-logout"]');
