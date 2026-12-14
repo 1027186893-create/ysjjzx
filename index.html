@@ -806,6 +806,28 @@ body:has(.mask) .scroll,body:has(.mask) .chat-scroll,body:has(.mask) .conv-scrol
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+/* 备课笔记（记事本） */
+.note-wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
+.note-list { background: var(--glass2); border-radius: 18px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+.note-list-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--ink2); padding: 2px 4px 6px; }
+.note-item { border: 1px solid transparent; background: rgba(255,255,255,.5); border-radius: 12px; padding: 10px 11px; text-align: left; display: grid; gap: 3px; cursor: pointer; font: inherit; }
+.note-item:hover { border-color: var(--line); }
+.note-item.on { background: #fff; border-color: rgba(200,137,43,.45); }
+.note-item b { font-size: 12.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-item span { font-size: 11.5px; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-item em { font-style: normal; font-size: 10.5px; color: var(--ink3); opacity: .8; }
+.note-edit { background: #fff; border-radius: 18px; padding: 14px; display: grid; gap: 10px; }
+.note-title { width: 100%; border: 0; border-bottom: 1px dashed rgba(0,0,0,.14); background: transparent; font: inherit; font-size: 16px; font-weight: 800; color: var(--ink); padding: 6px 2px 10px; }
+.note-title:focus { outline: none; border-bottom-color: var(--c1); }
+.note-body { width: 100%; min-height: 440px; border: 0; background: transparent; font: inherit; font-size: 13.5px; line-height: 1.9; color: var(--ink); resize: vertical; padding: 4px 2px; }
+.note-body:focus { outline: none; }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dashed rgba(0,0,0,.12); padding-top: 10px; }
+.note-actions { display: flex; gap: 8px; }
+@media (max-width: 900px) {
+  .note-wrap { grid-template-columns: 1fr; }
+  .note-body { min-height: 320px; }
+}
+
 /* 首页常用入口 */
 .quick-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .quick-act { border: 1px solid var(--line); background: var(--glass2); border-radius: 14px; padding: 15px 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; text-align: center; transition: background .12s ease; }
@@ -940,7 +962,7 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
 (function (root) {
   'use strict';
   function init(db) {
-    for (const key of ['slots', 'lessons', 'requests', 'applications', 'ledger', 'assignments', 'topics', 'friendRequests', 'matches']) {
+    for (const key of ['slots', 'lessons', 'requests', 'applications', 'ledger', 'assignments', 'topics', 'friendRequests', 'matches', 'notes']) {
       db[key] ||= [];
     }
     for (const user of db.users || []) {
@@ -1424,6 +1446,24 @@ const CRED_IMAGES = {"teacher09":"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQ
         const peer = other(Number(p.id));
         requireValue((me.friends || []).includes(peer.id), '只能分享给好友');
         return message(peer, { content: required(p.text, 6000, '分享内容'), type: 'text' });
+      }
+      case 'note-save': {
+        requireValue(me.role === 'teacher', '备课笔记是老师用的');
+        const title = clean(p.title, 60) || '没写标题';
+        const body = clean(p.body, 20000);
+        if (p.id) {
+          const item = find('notes', p.id, '笔记');
+          requireValue(same(item.ownerId, me.id), '这不是你的笔记');
+          item.title = title; item.body = body; item.updatedAt = time;
+          return item;
+        }
+        return create('notes', { ownerId: me.id, title, body, createdAt: time, updatedAt: time });
+      }
+      case 'note-delete': {
+        const item = find('notes', p.id, '笔记');
+        requireValue(same(item.ownerId, me.id), '这不是你的笔记');
+        db.notes = db.notes.filter(n => !same(n.id, item.id));
+        return { deleted: item.id };
       }
       case 'busy-add': {
         const start = number(p.start, time, time + 365 * 86400000, '开始时间');
@@ -2594,15 +2634,9 @@ function bindFeatures() {
     if (cmd === 'saved-teachers') return showFeatureDialog('saved-teachers');
     if (cmd === 'jump') return jumpLesson(id);
     if (cmd === 'tab') { state.view = 'courses'; extra.courseTab = tab; return render(); }
-    if (cmd === 'plan-copy') { const p = planOf(Number(id)); return p ? copyText(p.text) : null; }
-    if (cmd === 'plan-prompt') {
-      const p = planOf(Number(id));
-      if (!p) return null;
-      copyText(p.promptText);
-      window.open('https://www.doubao.com/chat/', '_blank', 'noopener');
-      return;
-    }
-    if (cmd === 'plan-reset') { extra.planResult = null; return render(); }
+    if (cmd === 'note-new') { extra.noteId = 0; return render(); }
+    if (cmd === 'note-open') { extra.noteId = Number(id); return render(); }
+    if (cmd === 'note-save') return saveNote(id);
     if (cmd === 'map-book') { extra.mapBook = id; return render(); }
     if (cmd === 'map-toggle') {
       const book = el.dataset.book, key = el.dataset.key;
@@ -2631,9 +2665,10 @@ function bindFeatures() {
         if (!window.confirm('确定删掉这节课？删了课表两边都会消失。')) return;
         return update(action, { id }, '课程已删除', () => { state.dialog = null; });
       }
-      if (action === 'resource-delete' || action === 'account-delete' || action === 'post-delete') {
-        const label = { 'resource-delete': '这份资源', 'account-delete': '这个账号', 'post-delete': '这条动态' }[action];
+      if (action === 'resource-delete' || action === 'account-delete' || action === 'post-delete' || action === 'note-delete') {
+        const label = { 'resource-delete': '这份资源', 'account-delete': '这个账号', 'post-delete': '这条动态', 'note-delete': '这页笔记' }[action];
         if (!window.confirm('确定删除' + label + '？删除后无法恢复。')) return;
+        if (action === 'note-delete') extra.noteId = 0;
         return update(action, { id }, '已删除', () => { state.dialog = null; });
       }
       if (action === 'friend-group-set') { return; }
@@ -2667,21 +2702,6 @@ function bindFeatures() {
     const action = form.dataset.featureForm;
     const [id, studentId] = String(form.dataset.id || '').split(':');
     const data = Object.fromEntries(new FormData(form));
-    if (action === 'plan-build') {
-      extra.planInput = { subject: data.subject, grade: data.grade, topic: data.topic, note: data.note, minutes: data.minutes, prompt: data.prompt };
-      extra.planResult = buildPlans(data);
-      toast('三套方案出来了', 'ok');
-      render();
-      const me = state.me;
-      if (me.role === 'teacher' && String(data.prompt || '') !== String(me.teachingPrompt || '')) {
-        runAction('profile', {
-          name: me.name, city: me.city, contact: me.contact, subjects: me.subjects, grade: me.grade,
-          price: me.price, teachingMode: me.teachingMode, availability: me.availability, intro: me.intro,
-          specialties: me.specialties, sampleUrl: me.sampleUrl, teachingPrompt: data.prompt
-        });
-      }
-      return;
-    }
     if (action === 'request-add') { extra.topic = data.topic.trim(); extra.requestQuery = ''; }
     if (action === 'friend-search') { extra.friendQuery = String(data.q || '').trim(); extra.friendTab = extra.friendTab || 'same'; render(); return; }
     if (action === 'request-search') { extra.requestQuery = data.query; return render(); }
@@ -2754,725 +2774,94 @@ function bindFeatures() {
 
 </script>
 <script>
-/* ==========================================================================
-   备课台：输入学生要补的地方 → 三套不同难度的教学方案（讲法 / 例题 / PPT 大纲）
-   方案在本地按学科知识库生成；"复制提示词"把方案连同老师自己的教学风格
-   整理成一段中文提示词，粘到豆包网页就能直接出 PPT 和讲稿。
-   ========================================================================== */
+/* 备课笔记：老师自己写的记事本，存本地，能改能删 */
+const NOTE_STARTER = `这节课讲什么：
 
-const PLAN_SUBJECTS = ['数学', '物理', '化学', '英语', '语文'];
+学生卡在哪：
 
-const PLAN_LEVELS = [
-  {
-    key: 'S', name: '小', tone: '先保底',
-    fit: '基础薄弱，同类题错一半以上',
-    goal: '能用自己的话把概念说清楚，照着例题独立做对 1 道标准题',
-    chainN: 4, pick: [0], slides: 8,
-    hw: '课本原题 2 道 + 1 道同类变式（只改数字）'
-  },
-  {
-    key: 'M', name: '中', tone: '追平均分',
-    fit: '标准题会做，一变形就卡住',
-    goal: '标准题稳定做对，能独立处理 1 次变形并说出为什么',
-    chainN: 5, pick: [0, 1, 2], slides: 10,
-    hw: '变式 2 道 + 把上次错的那道重做一遍'
-  },
-  {
-    key: 'L', name: '大', tone: '冲高分',
-    fit: '基础题已稳，丢分都在最后两问',
-    goal: '能把综合题拆成几步，写出阅卷老师要找的关键得分点',
-    chainN: 5, pick: [1, 2, 3], slides: 12,
-    hw: '压轴 1 道 + 挑 1 道题讲给我听（说题训练）'
-  }
-];
+讲的时候按这几步走：
+1.
+2.
+3.
 
-/* ---------- 学科知识库（教材常见高频点，按讲解顺序排） ---------- */
-const PLAN_KB = {
-  '数学': {
-    '二次函数与区间最值': {
-      chain: [
-        '先立图像规矩：开口看 a 的正负，对称轴 x = -b/2a，顶点是增减的分界点',
-        '一般式化成顶点式 y = a(x-h)² + k，顶点和对称轴一眼看出来',
-        '闭区间求最值只判一件事：对称轴在区间的左边、右边，还是里面',
-        '对称轴在区间里 → 最值取顶点；在区间外 → 最值取离对称轴远的那个端点',
-        '带参数再走一遍：先写对称轴关于参数的表达式，再按它落在哪分段讨论'
-      ],
-      traps: [
-        '对称轴落在区间外，还硬套顶点公式',
-        '开口方向和 a 的符号弄反，最大值最小值互换',
-        '题目限定了定义域（比如 x>0），却按整个实数轴做'
-      ],
-      qs: [
-        { q: '求 y = 2x² - 8x + 3 在 [0,3] 上的最大值和最小值', tip: '对称轴 x=2 在区间内，顶点取最小，端点比大小取最大' },
-        { q: '已知 f(x) = x² - 2ax + 1 在 [1,2] 上单调递增，求 a 的取值范围', tip: '递增 ⇔ 对称轴 ≤ 区间左端' },
-        { q: 'f(x) = -x² + 2ax 在 [0,1] 上的最大值记为 g(a)，求 g(a)', tip: '按对称轴 x=a 在 0 左、区间内、1 右三种情况分段' },
-        { q: '若 x² - 2ax + 3 > 0 对任意 x∈[1,3] 恒成立，求 a 的范围', tip: '恒成立转成"最小值 > 0"，再回到区间最值' }
-      ]
-    },
-    '导数与单调性、极值': {
-      chain: [
-        '导数就是切线斜率，正负决定函数往上还是往下',
-        '求导后先定定义域，再解 f′(x)=0 找驻点',
-        '用驻点把定义域切段，逐段判 f′ 的符号，画出增减表',
-        '极值只在"符号发生变化"的驻点处取，不变号的是拐点不是极值',
-        '含参题先让导数因式分解，再讨论参数相对驻点的位置'
-      ],
-      traps: [
-        '忘记先写定义域，直接在全体实数上讨论',
-        '把 f′(x)=0 的点一律当极值点',
-        '求最值时只比较极值，漏掉区间端点'
-      ],
-      qs: [
-        { q: '求 f(x) = x³ - 3x² + 1 的单调区间和极值', tip: 'f′=3x(x-2)，列表判号' },
-        { q: '讨论 f(x) = ln x - ax 的单调性', tip: '定义域 x>0，按 a≤0 与 a>0 分两类' },
-        { q: '若 f(x) = x³ - ax 在 (1,+∞) 上单调递增，求 a 的范围', tip: '转成 f′(x) ≥ 0 在区间上恒成立' },
-        { q: '证明：当 x>0 时，ln x < x - 1', tip: '构造 g(x)=ln x-x+1，用最大值 ≤ 0 收口' }
-      ]
-    },
-    '数列求和（裂项与错位相减）': {
-      chain: [
-        '先认结构：等差乘等比用错位相减，分式且分母是乘积用裂项',
-        '错位相减固定四步：写 Sn、乘公比、错位相减、化简通项',
-        '裂项的核心是把一项拆成"前一项的尾巴减后一项的头"',
-        '裂项求和时把前几项写出来，看哪些能消掉、剩哪两头',
-        '最后一定回代 n=1 检查，防止公式用错'
-      ],
-      traps: [
-        '错位相减时项数数错，最后一项符号搞反',
-        '裂项系数漏乘，比如 1/(n(n+2)) 要提 1/2',
-        '求和后忘记验证 n=1 是否成立'
-      ],
-      qs: [
-        { q: '求和 Sn = 1/(1×3) + 1/(3×5) + … + 1/((2n-1)(2n+1))', tip: '每项裂成 1/2(1/(2n-1) - 1/(2n+1))' },
-        { q: 'an = n·2ⁿ，求前 n 项和 Sn', tip: '标准错位相减，乘 2 后相减' },
-        { q: 'an = (2n-1)/2ⁿ，求 Sn', tip: '等差乘等比，注意最后一项的符号' },
-        { q: '已知 Sn = n² + n，求通项 an 并证明 {1/an} 的前 n 项和 < 1', tip: '先由 Sn 求 an，再裂项放缩' }
-      ]
-    },
-    '三角函数图像与性质': {
-      chain: [
-        '先把 y = Asin(ωx+φ) 三个参数各管什么说清：A 管高矮、ω 管胖瘦、φ 管左右',
-        '五点法画一个周期：零点、最高、零点、最低、零点',
-        '周期 T = 2π/|ω|，对称轴是取到最值的地方，对称中心是零点',
-        '求单调区间时把 ωx+φ 整体当成一个角，套 sin 的单调区间再解 x',
-        '图像变换按"先平移后伸缩"或"先伸缩后平移"，平移量要除以 ω'
-      ],
-      traps: [
-        '平移时直接把 φ 当平移量，忘了除以 ω',
-        '求单调区间忘记写 k∈Z',
-        'ω<0 时没先把负号提出来'
-      ],
-      qs: [
-        { q: '求 y = 2sin(2x - π/3) 的周期、对称轴和单调递增区间', tip: '整体代换，2x-π/3 ∈ [-π/2+2kπ, π/2+2kπ]' },
-        { q: '把 y = sin x 的图像怎样变换得到 y = sin(2x + π/3)', tip: '先平移 π/3 再横坐标压缩一半，或先压缩再平移 π/6' },
-        { q: '已知 f(x)=Asin(ωx+φ) 的最大值 3、最小正周期 π、过点 (0, 3/2)，求解析式', tip: '先定 A、ω，再代点定 φ 并检查范围' },
-        { q: '求 y = sin x + √3 cos x 的最大值和取到最大时的 x', tip: '辅助角公式合成一个 sin' }
-      ]
-    },
-    '立体几何：线面平行与垂直': {
-      chain: [
-        '先认三样东西：线线、线面、面面，它们之间是互相推的',
-        '证线面平行只有两条路：在面内找一条平行线，或用面面平行推',
-        '证线面垂直要找面内两条相交直线都垂直，一条不够',
-        '建系之前先找三线两两垂直，找不到就别硬建',
-        '用向量算完，最后要写回"因为…所以…"的几何语言'
-      ],
-      traps: [
-        '证垂直只找到一条相交线就下结论',
-        '建系时选的三个方向不互相垂直',
-        '用向量算出平行却没说线不在面内'
-      ],
-      qs: [
-        { q: '正方体中证明：体对角线 AC₁ ⊥ 平面 BDC₁', tip: '在平面内找两条相交线，分别用向量或三垂线证' },
-        { q: '三棱锥中 E、F 分别是中点，证明 EF ∥ 平面 ABC', tip: '找中位线，注意补一句 EF 不在平面内' },
-        { q: '求二面角 A-BD-C 的余弦值（可建系）', tip: '建系求两平面法向量，注意判断锐角还是钝角' },
-        { q: '已知线面垂直，证明面面垂直并求点到面的距离', tip: '面面垂直的判定 + 等体积法求距离' }
-      ]
-    },
-    '概率：条件概率与分布列': {
-      chain: [
-        '先把样本空间写全，事件用字母标出来，别一上来就算',
-        '条件概率 P(B|A) = P(AB)/P(A)，分母是"已知发生的那个事件"',
-        '独立和互斥是两回事，判断依据分别是乘法公式和加法公式',
-        '分布列三步：列出所有取值、算每个取值的概率、检查概率和为 1',
-        '期望 E(X) 按定义加权求和，方差用 E(X²)-[E(X)]² 更快'
-      ],
-      traps: [
-        '条件概率把分母写成 P(B)',
-        '分布列概率加起来不等于 1 却没回头查',
-        '二项分布和超几何分布用错场景（有放回 / 无放回）'
-      ],
-      qs: [
-        { q: '袋中 3 红 2 白，不放回取两次，已知第一次红，求第二次红的概率', tip: '条件概率，分母是第一次红的概率' },
-        { q: '某射手命中率 0.8，独立射击 4 次，求命中次数 X 的分布列与期望', tip: '二项分布 B(4,0.8)' },
-        { q: '10 件产品含 2 件次品，任取 3 件，求次品数 X 的分布列', tip: '超几何分布，注意无放回' },
-        { q: '甲乙比赛，采用三局两胜，求甲获胜的概率与比赛局数期望', tip: '分 2:0 和 2:1 两类，列全再算' }
-      ]
-    }
-  },
-  '物理': {
-    '受力分析与共点力平衡': {
-      chain: [
-        '第一步永远是选研究对象，只画它受到的力，不画它施加的力',
-        '按顺序找力：重力 → 接触力（弹力、摩擦力）→ 其他（电场力、磁场力）',
-        '正交分解：把力拆到两个互相垂直的方向，别斜着算',
-        '平衡条件 ΣFx = 0、ΣFy = 0，两个方程最多解两个未知量',
-        '解完回头验：摩擦力有没有超过最大静摩擦，绳子有没有被压'
-      ],
-      traps: [
-        '把"物体对地面的压力"画到物体自己身上',
-        '摩擦力方向凭感觉定，没看相对运动趋势',
-        '斜面上的重力分量 sin 和 cos 用反'
-      ],
-      qs: [
-        { q: '斜面上静止的物块，斜面倾角 30°，质量 2 kg，求支持力和摩擦力', tip: '沿斜面、垂直斜面分解重力' },
-        { q: '三根绳子悬挂一个重物，其中两根与竖直方向夹角 30° 和 60°，求各绳张力', tip: '两个方向列平衡方程' },
-        { q: '用水平力 F 推斜面上的物块使其匀速上滑，求 F', tip: '摩擦力方向沿斜面向下，注意正压力变了' },
-        { q: '动态平衡：绳一端缓慢下移，判断各力怎么变', tip: '画矢量三角形，看边长变化' }
-      ]
-    },
-    '牛顿第二定律与连接体': {
-      chain: [
-        '先明确一件事：牛顿第二定律是对"一个物体"写的，不是对整个系统',
-        '连接体先整体求加速度，再隔离求内力',
-        '加速度方向就是合力方向，先判方向再列式',
-        '摩擦力是"被动"的，先假设、再解、最后检验是否超过最大静摩擦',
-        '传送带、板块模型都要先判断"有没有相对滑动"'
-      ],
-      traps: [
-        '整体法和隔离法混用，内力当成外力',
-        '忘记摩擦力会随运动状态改变方向和大小',
-        '加速度用错参考系（非惯性系里直接套 F=ma）'
-      ],
-      qs: [
-        { q: '质量 2 kg 的物体受水平拉力 10 N，摩擦因数 0.2，求加速度', tip: '先算摩擦力，再合力除以质量' },
-        { q: '两物块用细线连接放在光滑水平面上，F 拉前面那个，求细线张力', tip: '整体求 a，隔离后面那个求 T' },
-        { q: '斜面上物块加速下滑，求加速度和下滑 2 s 的位移', tip: '沿斜面列方程，注意摩擦力方向' },
-        { q: '板块模型：木板上的物块被拉动，判断两者是否一起运动', tip: '先假设一起动，算所需摩擦力，与最大静摩擦比较' }
-      ]
-    },
-    '圆周运动的临界问题': {
-      chain: [
-        '圆周运动先找圆心和半径，这是所有式子的前提',
-        '向心力不是新力，是"合力指向圆心的那部分"',
-        '竖直圆最高点、最低点各写一次牛顿第二定律',
-        '临界条件就是"某个力刚好为零"，比如绳刚好不松、轨道刚好不脱',
-        '水平圆（圆锥摆、转弯）注意是重力提供竖直分量、支持力或拉力提供向心'
-      ],
-      traps: [
-        '把向心力当成一个额外的力加进去',
-        '最高点直接写 F = mv²/r，忘了重力',
-        '轻杆和轻绳的临界条件混用（杆能提供支持力）'
-      ],
-      qs: [
-        { q: '小球在竖直圆轨道内侧运动，求最高点不脱离轨道的最小速度', tip: '轻绳/内轨：重力正好提供向心力' },
-        { q: '长 0.5 m 的轻杆一端固定小球，最高点速度 1 m/s，求杆对球的力', tip: '轻杆可以提供支持力，先假设方向再解' },
-        { q: '汽车以 20 m/s 通过半径 50 m 的拱桥顶端，求对桥面的压力', tip: '重力减支持力提供向心力' },
-        { q: '圆锥摆：绳长 L、与竖直夹角 θ，求角速度', tip: '竖直方向平衡、水平方向向心' }
-      ]
-    },
-    '动能定理与机械能守恒': {
-      chain: [
-        '先分清用哪个：有摩擦、有外力做功 → 动能定理；只有重力弹力做功 → 机械能守恒',
-        '动能定理左边是"所有力做功的代数和"，正负号要一个个判',
-        '重力做功只看高度差，摩擦力做功看路程不是位移',
-        '机械能守恒先选零势能面，再写初末状态',
-        '多过程问题按"分段写 + 衔接点速度相同"处理'
-      ],
-      traps: [
-        '摩擦力做功按位移算（应该按路程）',
-        '动能定理里漏掉某个力做的功',
-        '机械能守恒用在有摩擦的过程上'
-      ],
-      qs: [
-        { q: '物体从 5 m 高斜面滑下，摩擦因数 0.2，求底端速度', tip: '动能定理或能量守恒，摩擦力做负功' },
-        { q: '小球从 h 高处自由落下，求落地速度和反弹高度的关系（有能量损失）', tip: '分段用能量，损失量等于克服阻力做功' },
-        { q: '传送带把物体从底端送到顶端，求电动机多做的功', tip: '动能增量 + 重力势能增量 + 摩擦生热' },
-        { q: '弹簧连接物块，求最大压缩量和最大速度位置', tip: '机械能守恒，最大速度在合力为零处' }
-      ]
-    },
-    '电磁感应：楞次定律与法拉第定律': {
-      chain: [
-        '先判"磁通量变没变、怎么变"，这是所有电磁感应题的起点',
-        '楞次定律一句话：感应电流的效果总是阻碍磁通量的变化',
-        '右手定则判电流方向，左手定则判安培力，两个手别搞混',
-        'E = nΔΦ/Δt 求平均电动势，E = BLv 求瞬时（切割）电动势',
-        '有感应电流就有安培力，安培力一定阻碍相对运动（来拒去留）'
-      ],
-      traps: [
-        '楞次定律里的"阻碍"理解成"反向"，其实是阻碍变化不是阻碍原磁场',
-        '把平均电动势当瞬时电动势用',
-        '切割磁感线的有效长度取错（斜放时要投影）'
-      ],
-      qs: [
-        { q: '条形磁铁插入线圈，判断感应电流方向（从上方看）', tip: '先判原磁场方向与磁通量增减，再用楞次定律' },
-        { q: '导体棒在磁场中以 v 匀速切割，求电动势、电流和安培力', tip: 'E=BLv → I=E/R → F=BIL，方向用右手/左手定则' },
-        { q: '线框匀速进入匀强磁场，画出电流随时间变化的图像', tip: '分进入、完全在内、离开三段，注意方向相反' },
-        { q: '导体棒在导轨上加速下滑，求最终速度', tip: '安培力随速度增大，加速度减小到零时匀速' }
-      ]
-    },
-    '动量守恒与碰撞': {
-      chain: [
-        '先判断能不能用动量守恒：系统合外力为零，或内力远大于外力',
-        '规定正方向，所有速度带符号代入，这是最容易丢分的地方',
-        '弹性碰撞两个方程：动量守恒 + 动能守恒；完全非弹性只动量守恒',
-        '碰撞后速度要检验：不能穿越、动能不能不增',
-        '人船模型、爆炸、反冲都是"内力作用"，动量守恒但动能不守恒'
-      ],
-      traps: [
-        '没规定正方向，速度符号混乱',
-        '碰撞后不检验动能是否增加',
-        '把动量守恒用在有摩擦的系统上'
-      ],
-      qs: [
-        { q: '质量 2 kg 以 3 m/s 撞静止的 1 kg，完全非弹性，求碰后速度和损失动能', tip: '动量守恒求 v，再算动能差' },
-        { q: '两球弹性正碰，求碰后各自速度', tip: '动量 + 动能两式联立，或用速度交换结论' },
-        { q: '子弹打入木块并一起运动，求共同速度和产生的热量', tip: '动量守恒 + 能量损失等于摩擦生热' },
-        { q: '人从船一端走到另一端，求船移动的距离', tip: '人船模型：位移与质量成反比' }
-      ]
-    }
-  },
-  '化学': {
-    '氧化还原反应': {
-      chain: [
-        '先标化合价，找出升高和降低的元素，这是判断氧化还原的唯一依据',
-        '升失氧（被氧化）、降得还（被还原），口诀背牢',
-        '配平按"电子守恒"走：升降总数相等再配其他原子',
-        '离子方程式中还要电荷守恒、原子守恒',
-        '判断氧化性强弱：氧化剂 > 氧化产物，还原剂 > 还原产物'
-      ],
-      traps: [
-        '只看元素不看化合价，把非氧化还原反应也当氧化还原',
-        '配平只顾原子不顾电子',
-        '离子方程式漏写拆写规则（强酸强碱可拆）'
-      ],
-      qs: [
-        { q: '标出 KMnO₄ 与浓盐酸反应中各元素的化合价变化并配平', tip: 'Mn 从 +7 降到 +2，得 5 个电子' },
-        { q: '配平 FeS₂ + O₂ → Fe₂O₃ + SO₂', tip: 'Fe、S 同时升价，算总失电子数' },
-        { q: '写出铁与稀硝酸反应的离子方程式', tip: '注意硝酸的还原产物是 NO' },
-        { q: '根据给定反应判断氧化性强弱顺序', tip: '氧化剂 > 氧化产物，逐个排' }
-      ]
-    },
-    '化学平衡与勒夏特列原理': {
-      chain: [
-        '先写平衡常数表达式，只写气体和溶液，纯固体纯液体不写',
-        '判断平衡移动看"改变条件后 Q 与 K 的关系"，不要凭感觉',
-        '勒夏特列原理只能判方向，不能判速率变化幅度',
-        '温度改变 K 一定变，浓度压强改变 K 不变',
-        '转化率、产率计算用"三段式"：起始、变化、平衡'
-      ],
-      traps: [
-        '把"速率增大"当成"平衡右移"',
-        '恒容充惰性气体，误以为压强增大平衡移动（其实各组分浓度不变）',
-        'K 的表达式中把固体写进去'
-      ],
-      qs: [
-        { q: 'N₂ + 3H₂ ⇌ 2NH₃ 恒容下升温，判断平衡移动方向和 K 的变化', tip: '合成氨放热，升温左移，K 减小' },
-        { q: '恒温恒容下充入惰性气体，判断各组分浓度和平衡', tip: '浓度不变，平衡不移动' },
-        { q: '给起始浓度和平衡浓度，求 K 和转化率', tip: '三段式，变化量按系数比' },
-        { q: '比较两种条件下同一反应的转化率高低并说明理由', tip: '用等效平衡或压强影响判断' }
-      ]
-    },
-    '电化学：原电池与电解池': {
-      chain: [
-        '先分清装置：有外接电源是电解池，没有是原电池',
-        '原电池：负极失电子（氧化），电子从负极经外电路到正极',
-        '电解池：阳极接正极、发生氧化，阴极接负极、发生还原',
-        '写电极反应式要配平电荷，酸性用 H⁺、碱性用 OH⁻',
-        '串联电路电量守恒：各电极转移电子数相同'
-      ],
-      traps: [
-        '原电池正负极和电解池阴阳极对应关系记反',
-        '电极反应式没配电荷',
-        '忽略离子迁移方向（阳离子向正极/阴极移动）'
-      ],
-      qs: [
-        { q: '铜锌原电池（稀硫酸）写电极反应式和总反应', tip: 'Zn 失电子，H⁺ 得电子' },
-        { q: '电解饱和食盐水，写阴阳极产物和总方程式', tip: '阳极 Cl⁻ 放电，阴极 H⁺ 放电' },
-        { q: '燃料电池（氢氧、碱性）写电极反应式', tip: '碱性环境产物是 H₂O，注意 OH⁻ 配平' },
-        { q: '串联电解池中，已知一极析出物质质量，求另一极产物', tip: '电子守恒，按转移电子数换算' }
-      ]
-    },
-    '有机推断与官能团': {
-      chain: [
-        '先把题目给的分子式算不饱和度，判断有没有环和双键',
-        '按反应条件反推官能团：NaOH/醇、加热 → 卤代烃消去；浓硫酸加热 → 醇消去或酯化',
-        '记住几条主干转化：醇 → 醛 → 酸 → 酯；卤代烃 → 醇 / 烯',
-        '同分异构体按"碳链异构 → 位置异构 → 官能团异构"顺序数，不重不漏',
-        '写方程式时条件、配平、小分子（H₂O、HCl）别漏'
-      ],
-      traps: [
-        '同分异构体漏掉官能团异构',
-        '酯化反应漏写水',
-        '把"能发生银镜反应"只对应醛，忘了甲酸和甲酸酯'
-      ],
-      qs: [
-        { q: '由分子式 C₄H₈O₂ 推断可能的结构并写出能水解的同分异构体', tip: '不饱和度 1，考虑酯和羧酸' },
-        { q: '以乙醇为原料合成乙酸乙酯，写出各步反应', tip: '醇→醛→酸→酯，每步写条件' },
-        { q: '某有机物能发生银镜反应又能水解，推断结构', tip: '甲酸酯同时满足两个条件' },
-        { q: '数出 C₅H₁₂O 属于醇的同分异构体数目', tip: '先排碳链，再挂羟基，注意对称性' }
-      ]
-    }
-  },
-  '英语': {
-    '完形填空': {
-      chain: [
-        '先通读全文不看选项，抓住"谁、发生了什么、态度怎么变"',
-        '第二遍按句群做题，先做有把握的，把难的空留出来',
-        '每个空回原文找"复现"：同义词、反义词、同一话题词',
-        '注意逻辑词（but/however/so/instead），它们决定前后态度',
-        '最后通读检查：时态一致、人称一致、语气一致'
-      ],
-      traps: [
-        '逐句做，不看上下文，导致前后矛盾',
-        '只按中文意思选，忽略搭配和语感',
-        '忽略首句（通常不设空，是全篇定调句）'
-      ],
-      qs: [
-        { q: '选一篇 250 词左右的记叙文完形，先只做"情感态度"类空', tip: '先圈出表示情绪变化的词' },
-        { q: '同一篇，专门做逻辑连接处（转折、因果）的空', tip: '看前后句是顺承还是转折' },
-        { q: '同一篇，专门做动词和介词搭配的空', tip: '把常见搭配列出来对比' },
-        { q: '限时 12 分钟完整做一篇，做完逐空说理由', tip: '说理由能暴露"凭感觉"的空' }
-      ]
-    },
-    '阅读理解': {
-      chain: [
-        '先看题干圈关键词，再回原文定位，不要先读全文再做题',
-        '细节题找同义替换，答案一定在原文有对应句',
-        '主旨题看首段、各段首句和末段，找反复出现的词',
-        '推断题答案往往是"原文的合理延伸"，不是原文原句',
-        '词义猜测看上下文逻辑：并列、举例、对比三种关系'
-      ],
-      traps: [
-        '选项里出现原文原词就选（常是陷阱）',
-        '把"部分正确"的选项当答案，忽略"过于绝对"',
-        '主旨题选成某个细节'
-      ],
-      qs: [
-        { q: '一篇说明文，先做 2 道细节题，标出原文定位句', tip: '用题干关键词回原文划句' },
-        { q: '同一篇，做主旨题并说明为什么排除其他三项', tip: '看每段首句的共同话题' },
-        { q: '一篇议论文，做作者态度题', tip: '找评价性形容词和转折词' },
-        { q: '限时 8 分钟做一篇，错题写"错因类型"', tip: '错因分类：定位错/理解错/被干扰项骗' }
-      ]
-    },
-    '语法填空': {
-      chain: [
-        '先判断"有提示词"还是"无提示词"，两类解法完全不同',
-        '有提示词：动词先想时态语态、非谓语；名词想单复数；形容词想比较级',
-        '无提示词：介词、冠词、连词、代词四选一，看空格前后缺什么成分',
-        '从句缺成分看关系代词，不缺成分看关系副词',
-        '填完通读一遍，检查时态和主谓一致'
-      ],
-      traps: [
-        '非谓语和谓语混淆',
-        '定语从句 which/that/where 用错',
-        '冠词 a/an 按拼写不看读音'
-      ],
-      qs: [
-        { q: '一段 10 空短文，先做 5 个有提示词的动词空', tip: '先定句子有没有谓语' },
-        { q: '同一段，做 5 个无提示词空', tip: '看空格前后缺主谓宾还是缺连接' },
-        { q: '专门练定语从句和名词性从句的空', tip: '先判从句缺不缺成分' },
-        { q: '限时 8 分钟完整做一段并逐空说依据', tip: '每个空说一句"因为…所以填…"' }
-      ]
-    },
-    '书面表达（应用文与读后续写）': {
-      chain: [
-        '应用文先定"三段式"：说明来意 → 具体内容 → 期待回复',
-        '背 8 个万能句型，但每篇只用 3 个，别堆砌',
-        '读后续写先抓原文的人物、情节、情感线，再定两段各写什么',
-        '续写每段开头句必须承接，动作描写 + 心理描写搭配',
-        '写完检查：时态、人称、字数、有没有跑题'
-      ],
-      traps: [
-        '应用文堆长难句导致语法错误多',
-        '续写情节和原文人物性格不符',
-        '续写只写动作没有情绪，读起来干'
-      ],
-      qs: [
-        { q: '写一封 80 词的邀请信（邀请外教参加活动）', tip: '三段式，第一段说目的' },
-        { q: '把上面这封信升级：加 1 个非谓语和 1 个定语从句', tip: '改一处加一处，别整篇重写' },
-        { q: '读后续写第一段：给定开头句，写 80 词', tip: '先写动作再接心理' },
-        { q: '给同一篇续写换一个结尾，比较哪个更贴人物', tip: '看人物动机是否一致' }
-      ]
-    }
-  },
-  '语文': {
-    '文言文实词与断句': {
-      chain: [
-        '实词先记"一词多义"的高频 120 个，按语境选义项',
-        '断句先找名词（人名地名）和动词，主谓之间可断',
-        '看虚词定位：夫、盖、故常居句首；也、矣、焉常居句尾',
-        '对称句、排比句按结构断，这是最快的路',
-        '断完通读：看是否"一句一意"，读不通就是断错'
-      ],
-      traps: [
-        '把现代汉语的词义直接套到文言文',
-        '断句只看标点不看语法',
-        '忽略通假字和词类活用'
-      ],
-      qs: [
-        { q: '给一段 60 字文言文断句（6 处）', tip: '先圈人名，再找"也/矣"' },
-        { q: '解释 5 个加点实词在句中的意思', tip: '每个词先想 2-3 个义项再代入' },
-        { q: '找出文中的词类活用并说明', tip: '名词作动词、使动、意动三类' },
-        { q: '翻译一个长句（含省略和倒装）', tip: '先补省略成分，再调语序' }
-      ]
-    },
-    '现代文阅读（小说/散文）': {
-      chain: [
-        '先看题干问什么：内容、手法、作用、还是探究',
-        '作用题固定答"内容 + 结构 + 情感"三层',
-        '手法题先点明手法，再结合原文说"怎么用的"，最后说效果',
-        '人物形象从"言行 + 他人评价 + 环境烘托"三处找证据',
-        '探究题必须有观点 + 文本依据，不能空谈'
-      ],
-      traps: [
-        '只写术语不结合原文',
-        '作用题只答内容不答结构',
-        '探究题脱离文本自说自话'
-      ],
-      qs: [
-        { q: '一篇小说，分析开头段的作用', tip: '内容+结构+情感三层答' },
-        { q: '分析文中划线句的表达效果', tip: '先判手法，再说效果' },
-        { q: '概括人物形象并举例', tip: '每个特点配一个原文细节' },
-        { q: '就"标题的含义"做探究，写 150 字', tip: '表层义 + 深层义 + 情感' }
-      ]
-    },
-    '作文立意与结构': {
-      chain: [
-        '先审材料：圈出关键词，判断是"单一概念"还是"关系型"',
-        '关系型必须两边都写，只写一边就是偏题',
-        '立意要"准、稳、深"，宁可稳一点也别猎奇',
-        '结构用"并列式"或"递进式"，三个分论点句式尽量一致',
-        '每个分论点配一个例子 + 一句分析，例子别写成故事'
-      ],
-      traps: [
-        '材料作文脱离材料，直接写自己背过的素材',
-        '分论点之间重复，其实说的一件事',
-        '开头结尾套话多，没有具体观点'
-      ],
-      qs: [
-        { q: '给一则材料，用 5 分钟写出中心论点和一个分论点', tip: '先圈关键词，再定关系' },
-        { q: '把上面的中心论点扩展成 3 个并列分论点', tip: '三个分论点句式一致' },
-        { q: '为其中一个分论点配例子并写分析句', tip: '例子 30 字，分析 40 字' },
-        { q: '写一个 100 字的开头，要求开门见山', tip: '第一句就亮观点' }
-      ]
-    }
-  }
-};
+留的练习：
 
-/* ---------- 生成 ---------- */
-function planFindTopic(subject, topic) {
-  const kb = PLAN_KB[subject] || {};
-  const keys = Object.keys(kb);
-  const t = String(topic || '').replace(/\s/g, '');
-  if (!t) return null;
-  let best = null, score = 0;
-  keys.forEach(k => {
-    const kk = k.replace(/\s/g, '');
-    let s = 0;
-    if (kk === t || kk.includes(t) || t.includes(kk)) s = 99;
-    else {
-      const chars = new Set(t.split(''));
-      s = kk.split('').filter(c => chars.has(c)).length;
-      if (s < 3) s = 0;
-    }
-    if (s > score) { score = s; best = k; }
-  });
-  return best ? { key: best, data: kb[best] } : null;
+下节课接着讲：`;
+
+function myNotes() {
+  return (DB.notes || []).filter(n => n.ownerId === state.me.id)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
-function planFallback(topic) {
-  const t = topic || '这个知识点';
-  return {
-    chain: [
-      '先让学生自己说一遍「' + t + '」他理解到哪，卡在哪一句',
-      '把「' + t + '」拆成 3 个最基本的小问题，一个一个问，答不上来的就是缺口',
-      '用课本原例题完整演示一遍，边写边讲"为什么走这一步"',
-      '让学生照着做一道同类题，我只在旁边提示下一步做什么',
-      '最后让他用自己的话复述一遍方法，说不清就再来一遍'
-    ],
-    traps: ['概念没弄清就开始刷题', '只会背结论不会说过程', '做完不检查，错在同样的地方'],
-    qs: [
-      { q: '课本上「' + t + '」的原例题（一字不改）', tip: '先把课本这道题吃透，比刷十道杂题有用' },
-      { q: '「' + t + '」的同类变式题 1 道（只改数字或问法）', tip: '从本区近三年期中卷里挑' },
-      { q: '「' + t + '」与其他章节结合的综合题 1 道', tip: '选倒数第二题难度' },
-      { q: '「' + t + '」的压轴问法（最后两问）', tip: '只要求写出前两步和得分点' }
-    ]
-  };
+function noteBodyText(text) {
+  const first = String(text || '').split('\n').map(l => l.trim()).find(Boolean);
+  return first || '还没写内容';
 }
 
-function planSlidesFor(meta, level, plan) {
-  const body = [];
-  body.push(meta.grade + meta.subject + ' · ' + meta.topic + '（' + level.name + '难度）');
-  body.push('这节课只解决一件事：' + plan.goal);
-  body.push('先看一道题：' + plan.items[0].q);
-  plan.steps.forEach((step, i) => body.push('第 ' + (i + 1) + ' 步｜' + step));
-  if (plan.traps.length) {
-    body.push((plan.traps.length > 1 ? plan.traps.length + ' 个坑' : '一个坑') + '：' + plan.traps.join('；'));
-  }
-  plan.items.slice(1).forEach(item => body.push('例题精讲：' + item.q));
-  body.push('课堂小测：' + plan.items[plan.items.length - 1].q + '（限时 ' + Math.max(5, Math.round(meta.minutes / 8)) + ' 分钟）');
-  const tail = ['作业：' + plan.hw, '下节课预告 + 让学生说一句「今天最大的收获」'];
-  return body.slice(0, Math.max(1, level.slides - tail.length)).concat(tail);
-}
-
-function buildPlans(data) {
-  const subject = PLAN_SUBJECTS.includes(data.subject) ? data.subject : '数学';
-  const topic = String(data.topic || '').trim();
-  const grade = String(data.grade || '').trim() || '高三';
-  const minutes = Number(data.minutes) || 60;
-  const note = String(data.note || '').trim();
-  const style = String(data.prompt || state.me.teachingPrompt || '').trim();
-  const hit = planFindTopic(subject, topic);
-  const kb = hit ? hit.data : planFallback(topic);
-  const meta = { subject, topic: topic || '待定知识点', grade, minutes };
-
-  const plans = PLAN_LEVELS.map(level => {
-    const steps = kb.chain.slice(0, level.chainN);
-    const items = level.pick.map(i => kb.qs[Math.min(i, kb.qs.length - 1)]).filter(Boolean);
-    const plan = {
-      name: level.name, tone: level.tone, fit: level.fit, goal: level.goal,
-      steps, items, traps: kb.traps.slice(0, level.key === 'S' ? 1 : 3), hw: level.hw
-    };
-    plan.slides = planSlidesFor(meta, level, plan);
-
-    const head = '【' + grade + subject + ' · ' + meta.topic + '｜难度：' + level.name + '（' + level.tone + '）】';
-    plan.text = [
-      head,
-      '适合：' + level.fit,
-      '学生情况：' + (note || '未填写'),
-      '课时：' + minutes + ' 分钟',
-      '本节目标：' + level.goal,
-      '',
-      '讲法（按这个顺序）：',
-      ...steps.map((s, i) => (i + 1) + '. ' + s),
-      '',
-      '要讲的题：',
-      ...items.map((x, i) => '① ② ③'.split(' ')[i] + ' ' + x.q + '\n   题眼：' + x.tip),
-      '',
-      '必须提醒的易错点：',
-      ...plan.traps.map(t => '- ' + t),
-      '',
-      'PPT 大纲（' + plan.slides.length + ' 页）：',
-      ...plan.slides.map((s, i) => (i + 1) + '. ' + s),
-      '',
-      '作业：' + level.hw
-    ].join('\n');
-
-    plan.promptText = [
-      '你是' + grade + subject + '老师。请按下面这份已经定好的教学方案，输出一份可以直接做成 PPT 的课件：共 ' + plan.slides.length + ' 页，每页给我「页标题 + 3 条要点 + 一段 60 字左右的口播讲稿」；例题要给完整解题步骤，标出阅卷得分点，并单独提醒易错处。',
-      '',
-      '【学生要补的地方】' + meta.topic,
-      '【学生情况】' + (note || '基础一般，需要从概念讲起'),
-      '【课时】' + minutes + ' 分钟',
-      '【本节目标】' + level.goal,
-      '【讲解顺序】',
-      ...steps.map((s, i) => (i + 1) + '. ' + s),
-      '【要讲的题】',
-      ...items.map(x => '- ' + x.q + '（关键提示：' + x.tip + '）'),
-      '【必须提醒的易错点】' + (plan.traps.length ? plan.traps.join('；') : '无'),
-      '【作业】' + level.hw,
-      '【我的教学风格】' + (style || '先讲为什么再讲怎么做，多提问，让学生自己说出下一步'),
-      '',
-      '输出要求：中文，面向' + grade + '学生，公式用文字或 LaTeX 写清楚，不要空话套话，每页要点控制在 3 条以内。'
-    ].join('\n');
-
-    return plan;
-  });
-
-  return { meta, note, style, plans };
-}
-
-function planOf(index) {
-  const r = extra.planResult;
-  return r && r.plans ? r.plans[index] : null;
-}
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast('已复制，去豆包粘上就行', 'ok');
-  } catch (e) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); toast('已复制，去豆包粘上就行', 'ok'); }
-    catch (err) { toast('复制失败，手动选中文字复制一下', 'err'); }
-    ta.remove();
-  }
-}
-
-/* ---------- 页面 ---------- */
 function renderPlan() {
-  if (state.me.role !== 'teacher') {
-    return panelHeading('备课台', '老师专用') +
-      '<div class="scroll">' + emptyBox('备课台给老师用：输入学生要补的地方，一次出小/中/大三套方案。用 teacher / demo123 登录就能看。') + '</div>';
-  }
   const me = state.me;
-  const r = extra.planResult;
-  const allTopics = [];
-  Object.values(PLAN_KB).forEach(g => Object.keys(g).forEach(k => allTopics.push(k)));
-
-  const form = `
-  <form class="card plan-form" data-feature-form="plan-build">
-    <div class="card-hd"><h2>这次要补什么</h2><span class="sub">填完直接出三套方案</span></div>
-    <div class="grid g2" style="gap:0 12px">
-      ${selectField('学科', 'subject', options(PLAN_SUBJECTS, x => x, x => x))}
-      ${inputField('年级', 'grade', me.grade ? String(me.grade).split(/[,，]/)[0] : '高三')}
-    </div>
-    ${inputField('学生要补的部分', 'topic', extra.planInput?.topic || '', 'required list="planTopics" placeholder="例如 二次函数与区间最值 / 电磁感应 / 完形填空"')}
-    <datalist id="planTopics">${allTopics.map(t => '<option value="' + esc(t) + '"></option>').join('')}</datalist>
-    <div class="grid g2" style="gap:0 12px">
-      ${selectField('一次课多长', 'minutes', options([60, 90, 120], x => x, x => x + ' 分钟'))}
-      ${inputField('学生情况（可空）', 'note', extra.planInput?.note || '', 'placeholder="例如 上次月考 72 分，最后一问总空着"')}
-    </div>
-    ${textField('我的教学风格（写教案时带上）', 'prompt', me.teachingPrompt || '', 'maxlength="1200" placeholder="例如 先讲为什么要学再讲怎么做，每个公式配一个生活例子，多让学生自己说下一步"')}
-    <div class="modal-foot" style="padding-top:2px">
-      <button class="btn btn-primary" type="submit">出三套方案</button>
-    </div>
-    <p class="feature-note">方案里的讲法和例题来自本学科的常见考点；想更细（带完整讲稿、配套 PPT）就点方案上的「复制提示词去豆包」。</p>
-  </form>`;
-
-  if (!r) {
-    return panelHeading('备课台', '输入学生要补的地方，三套难度一次给你') +
-      '<div class="scroll">' + form +
-      '<div class="card"><h2 style="font-size:15px;margin:0 0 8px">怎么用</h2>' +
-      '<ol class="plan-howto"><li>填学科 + 学生卡住的那一节，比如「物理 · 电磁感应」。</li>' +
-      '<li>点「出三套方案」，得到小 / 中 / 大三档讲法、例题和 PPT 页序。</li>' +
-      '<li>挑一档，点「复制提示词去豆包」，粘进豆包就能生成完整课件和讲稿。</li>' +
-      '<li>自己的讲课习惯写在下方「我的教学风格」里，每次出方案都会带上。</li></ol></div>' +
-      '</div>';
+  if (me.role !== 'teacher') {
+    return panelHeading('备课笔记', '老师用来写教案的地方') +
+      '<div class="scroll">' + emptyBox('备课笔记是老师用的。学生的笔记可以记在学习地图的章节备注里。') + '</div>';
   }
+  const notes = myNotes();
+  if (extra.noteId === undefined) extra.noteId = notes[0] ? notes[0].id : 0;
+  const current = notes.find(n => n.id === Number(extra.noteId)) || null;
+  const editing = !current;
 
-  const cards = r.plans.map((p, i) => `
-    <article class="card plan-card">
-      <div class="plan-head">
-        <span class="plan-badge lv-${i}">难度 ${p.name}</span>
-        <span class="plan-tone">${esc(p.tone)}</span>
-      </div>
-      <div class="plan-fit">${esc(p.fit)}</div>
-      <div class="plan-goal"><b>目标</b>${esc(p.goal)}</div>
-      <div class="plan-sec-t">讲法</div>
-      <ol class="plan-steps">${p.steps.map(s => '<li>' + esc(s) + '</li>').join('')}</ol>
-      <div class="plan-sec-t">要讲的题</div>
-      <ul class="plan-items">${p.items.map(x => '<li><span>' + esc(x.q) + '</span><em>' + esc(x.tip) + '</em></li>').join('')}</ul>
-      ${p.traps.length ? '<div class="plan-sec-t">易错</div><ul class="plan-traps">' + p.traps.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' : ''}
-      <details class="plan-slides"><summary>PPT 大纲 · ${p.slides.length} 页</summary><ol>${p.slides.map(s => '<li>' + esc(s) + '</li>').join('')}</ol></details>
-      <div class="plan-foot">
-        ${button('复制这份方案', 'plan-copy', 'data-id="' + i + '"')}
-        ${button('复制提示词 · 开豆包', 'plan-prompt', 'data-id="' + i + '"', true)}
-      </div>
-    </article>`).join('');
+  const list = notes.length
+    ? notes.map(n => `
+        <button type="button" class="note-item${current && current.id === n.id ? ' on' : ''}" data-tutor="note-open" data-id="${n.id}">
+          <b>${esc(n.title || '没写标题')}</b>
+          <span>${esc(noteBodyText(n.body))}</span>
+          <em>${noteAgo(n.updatedAt)}</em>
+        </button>`).join('')
+    : '<p class="feature-note" style="margin:8px 4px">还没有笔记，点上面「新建一页」开始写。</p>';
 
-  return panelHeading('备课台', r.meta.grade + r.meta.subject + ' · ' + r.meta.topic + ' · ' + r.meta.minutes + ' 分钟',
-    button('换一个知识点', 'plan-reset')) +
+  return panelHeading('备课笔记', '像记事本一样写，写完点保存就留在自己账号里') +
     '<div class="scroll">' +
-    (r.note ? '<p class="feature-note" style="margin:0 0 12px">学生情况：' + esc(r.note) + '</p>' : '') +
-    '<div class="plan-grid">' + cards + '</div>' +
+    '<div class="note-wrap">' +
+      '<aside class="note-list">' +
+        '<div class="note-list-hd">' +
+          '<span>我的笔记 ' + notes.length + ' 页</span>' +
+          button('＋ 新建一页', 'note-new', '', true) +
+        '</div>' +
+        list +
+      '</aside>' +
+      '<section class="note-edit">' +
+        '<input class="note-title" id="noteTitle" placeholder="这页叫什么（比如：高二物理 圆周运动 第一次课）" value="' + esc(current ? current.title : '') + '" maxlength="60" />' +
+        '<textarea class="note-body" id="noteBody" placeholder="随便写，换行、分条都行">' + esc(current ? current.body : NOTE_STARTER) + '</textarea>' +
+        '<div class="note-foot">' +
+          '<span class="feature-note" id="noteStatus">' + (current ? '上次保存：' + noteAgo(current.updatedAt) : '还没保存过') + '</span>' +
+          '<div class="note-actions">' +
+            (current ? button('删掉这页', 'run', 'data-action="note-delete" data-id="' + current.id + '"') : '') +
+            button('保存', 'note-save', 'data-id="' + (current ? current.id : '') + '"', true) +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+    '</div>' +
     '</div>';
+}
+
+function noteAgo(t) {
+  if (!t) return '刚建的';
+  const diff = Date.now() - t;
+  if (diff < 60000) return '刚刚';
+  if (diff < 3600000) return Math.round(diff / 60000) + ' 分钟前';
+  if (diff < 86400000) return Math.round(diff / 3600000) + ' 小时前';
+  const d = new Date(t);
+  return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+/* 保存：直接把输入框里的内容送进 domain，成功后停在当前这页 */
+async function saveNote(id) {
+  const title = (document.getElementById('noteTitle') || {}).value || '';
+  const body = (document.getElementById('noteBody') || {}).value || '';
+  const result = await runAction('note-save', { id: id || '', title, body });
+  if (!result.ok) return toast(result.msg || '没保存上', 'err');
+  extra.noteId = result.result.id;
+  toast('已保存', 'ok');
+  render();
 }
 
 </script>
@@ -3514,7 +2903,7 @@ function loadDB() {
 /* ==========================================================================
    第 0.5 部分：演示数据（10 位老师 + 10 位学生，首次打开自动写入）
    ========================================================================== */
-const DEMO_VERSION = 10;
+const DEMO_VERSION = 11;
 const DEMO_TEACHERS = [
   { name: '王砚秋', city: '哈尔滨', subjects: '数学', grade: '高三', price: 120, mode: '线下', avail: '周三、周六晚', rating: 4.9, count: 38,
     specialties: '二次函数,导数,解析几何', intro: '哈工大数学系硕士，带过 14 名高三学生。讲题先定思路再落笔，压轴题拆成可执行的三步。', sample: 'https://www.bilibili.com/' },
@@ -3919,8 +3308,17 @@ function demoData() {
     { id: 7105, studentId: 1101, teacherId: 1002, status: 'pending', fromId: 1002, createdAt: now() - 3600000 }
   ];
 
+  /* 演示老师的一页备课笔记 */
+  const notes = [
+    {
+      id: 9101, ownerId: 1102, title: '高三物理 · 圆周运动第一次课',
+      body: '这节课讲什么：\n圆周运动最高点的临界条件，绳模型和杆模型的区别。\n\n学生卡在哪：\n最高点速度算不对，总忘记重力也在提供向心力，习惯只写拉力。\n\n讲的时候按这几步走：\n1. 先画受力图，只画指向圆心的力，别急着套公式\n2. 合力写成 mv²/r，先定方向再代数\n3. 绳模型最高点最小速度 √(gr)，杆模型最高点速度可以到 0\n4. 让金小满自己把杆模型的临界推一遍，我在旁边只纠方向\n\n留的练习：\n课后两题，一绳一杆，只检查受力图画得对不对。\n\n下节课接着讲：\n竖直圆轨道过山车模型，接一道高考原题。',
+      createdAt: now() - 2 * 86400000, updatedAt: now() - 3600000
+    }
+  ];
+
   return {
-    users, slots, requests, posts, resources, friendRequests, matches, lessons: demoLessons, messages: demoMessages,
+    users, slots, requests, posts, resources, friendRequests, matches, notes, lessons: demoLessons, messages: demoMessages,
     reviews: [], notifications: [], ledger: demoLedger, assignments: [], topics: []
   };
 }
@@ -3950,7 +3348,7 @@ function ensureDemo(db) {
     known.friends ||= [];
     for (const id of user.friends || []) if (!known.friends.includes(id)) known.friends.push(id);
   }
-  for (const key of ['slots', 'requests', 'posts', 'friendRequests', 'matches']) {
+  for (const key of ['slots', 'requests', 'posts', 'friendRequests', 'matches', 'notes']) {
     const known = new Set((db[key] || []).map(item => item.id));
     db[key] ||= [];
     db[key].push(...demo[key].filter(item => !known.has(item.id)));
@@ -4361,7 +3759,7 @@ function renderHome() {
           <button class="quick-act" data-nav="match">看老师</button>
           <button class="quick-act" data-nav="resources">资源库</button>
           <button class="quick-act" data-nav="plaza">广场</button>` : isTeacher ? `
-          <button class="quick-act" data-nav="plan">备课台</button>
+          <button class="quick-act" data-nav="plan">备课笔记</button>
           <button class="quick-act" data-nav="courses">课程表</button>
           <button class="quick-act" data-nav="match">找学员</button>
           <button class="quick-act" data-nav="resources">资源库</button>` : `
